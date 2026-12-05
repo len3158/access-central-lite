@@ -36,7 +36,8 @@ public class AuditLogEntry {
     protected AuditLogEntry() {
     }
 
-    public AuditLogEntry(String actorId, AuditAction action, String entityType, Long entityId, String details,
+    /** Package-private: only the AuditService can create entries. */
+    AuditLogEntry(String actorId, AuditAction action, String entityType, Long entityId, String details,
                          Instant timestamp) {
         this.actorId = actorId;
         this.action = action;
