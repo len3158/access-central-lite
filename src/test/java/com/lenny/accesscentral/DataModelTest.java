@@ -8,6 +8,7 @@ import com.lenny.accesscentral.access.AccessRequestRepository;
 import com.lenny.accesscentral.audit.AuditAction;
 import com.lenny.accesscentral.audit.AuditLogEntry;
 import com.lenny.accesscentral.audit.AuditLogRepository;
+import com.lenny.accesscentral.audit.AuditService;
 import com.lenny.accesscentral.entitlement.Entitlement;
 import com.lenny.accesscentral.entitlement.EntitlementRepository;
 import com.lenny.accesscentral.entitlement.EntitlementStatus;
@@ -31,6 +32,7 @@ class DataModelTest {
     @Autowired AccessRequestRepository requests;
     @Autowired EntitlementRepository entitlements;
     @Autowired AuditLogRepository auditLog;
+    @Autowired AuditService audit;
     @Autowired JdbcTemplate jdbc;
 
     private static AccessRequest request(String requester, String idempotencyKey) {
@@ -90,8 +92,8 @@ class DataModelTest {
     @Test
     void auditLogAcceptsAnyActorEvenWithoutAUserRow() {
         // No foreign key on purpose: log history must survive anything that happens to a user row.
-        var entry = auditLog.save(new AuditLogEntry("system", AuditAction.RECONCILIATION_FLAGGED,
-                "Entitlement", 42L, "audit rows don't depend on the users table", Instant.now()));
+        var entry = audit.record("system", AuditAction.RECONCILIATION_FLAGGED,
+                "Entitlement", 42L, "audit rows don't depend on the users table");
 
         assertThat(entry.getId()).isNotNull();
         assertThat(auditLog.findAllByOrderByIdAsc()).extracting(AuditLogEntry::getActorId).contains("system");
