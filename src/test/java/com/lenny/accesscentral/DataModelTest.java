@@ -85,7 +85,7 @@ class DataModelTest {
 
         assertThatThrownBy(() -> entitlements.saveAndFlush(
                 new Entitlement(saved.getId(), "alice", "trade-reporting", "READ_ONLY", Instant.now())))
-                .as("second line of defence for a duplicate approval (interview Q6)")
+                .as("second line of defence against a duplicate approval")
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

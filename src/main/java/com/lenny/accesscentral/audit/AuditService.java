@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * MANDATORY: this method refuses to run unless a business transaction is already open.
  * So an audit entry is always saved together with the state change it describes, or not at all:
- * there can never be a state change without its audit entry (rule 4), or an entry for a change
+ * there can never be a state change without its audit entry, or an entry for a change
  * that was rolled back.
  */
 @Service

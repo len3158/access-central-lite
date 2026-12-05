@@ -9,7 +9,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 /**
- * Rule 1, separation of duties: requester != approver.
+ * Separation of duties: requester != approver.
  * Bob holds REQUESTER and APPROVER, so his roles would allow the approval: only the SoD rule stops him.
  */
 @ExtendWith(OutputCaptureExtension.class)
