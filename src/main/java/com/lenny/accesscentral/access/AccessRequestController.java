@@ -3,20 +3,26 @@ package com.lenny.accesscentral.access;
 import com.lenny.accesscentral.access.AccessRequestService.NewAccessRequest;
 import com.lenny.accesscentral.entitlement.EntitlementRepository;
 import com.lenny.accesscentral.entitlement.EntitlementStatus;
+import com.lenny.accesscentral.security.Roles;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Write only. TODO GET endpoints to implement later, with the "who can see what" rules. */
+/** Request, decide and read access requests. Who may call what is in SecurityConfig. */
 @RestController
 @RequestMapping("/api/access-requests")
 public class AccessRequestController {
@@ -35,6 +41,9 @@ public class AccessRequestController {
     }
 
     public record Rejection(@NotBlank @Size(max = 500) String reason) {
+    }
+
+    public record RequestPage(List<RequestView> content, int page, int size, long totalElements) {
     }
 
     private final AccessRequestService service;
@@ -67,6 +76,32 @@ public class AccessRequestController {
     @PostMapping("/{id}/reject")
     public RequestView reject(@PathVariable Long id, @Valid @RequestBody Rejection body, Authentication auth) {
         return view(service.reject(id, auth.getName(), body.reason()));
+    }
+
+    /**
+     * Lists requests, optionally by status (?status=PENDING is the approval queue), oldest first.
+     * Approvers and auditors see everyone's; anyone else sees only their own.
+     * Page size is capped at 100 so nobody pulls the whole table in one call.
+     */
+    @GetMapping
+    public RequestPage list(@RequestParam(required = false) AccessRequestStatus status,
+                            @RequestParam(defaultValue = "0") int page,
+                            @RequestParam(defaultValue = "20") int size,
+                            Authentication auth) {
+        var result = service.search(status, seesEveryone(auth) ? null : auth.getName(),
+                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100), Sort.by("id")));
+        return new RequestPage(result.getContent().stream().map(this::view).toList(),
+                result.getNumber(), result.getSize(), result.getTotalElements());
+    }
+
+    /** Someone else's request is 404, not 403: see AccessRequestService.getVisibleTo. */
+    @GetMapping("/{id}")
+    public RequestView get(@PathVariable Long id, Authentication auth) {
+        return view(service.getVisibleTo(id, auth.getName(), seesEveryone(auth)));
+    }
+
+    private static boolean seesEveryone(Authentication auth) {
+        return Roles.has(auth, Roles.APPROVER) || Roles.has(auth, Roles.AUDITOR);
     }
 
     private RequestView view(AccessRequest r) {
