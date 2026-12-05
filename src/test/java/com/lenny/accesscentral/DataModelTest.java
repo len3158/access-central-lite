@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Step 2: the schema itself enforces the rules, not just the Java code.
+ * The schema itself enforces the rules, not just the Java code.
  * Each test runs in a transaction that is rolled back, so tests don't see each other's rows.
  */
 @SpringBootTest

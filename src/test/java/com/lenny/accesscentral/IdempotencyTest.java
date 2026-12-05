@@ -1,5 +1,6 @@
 package com.lenny.accesscentral;
 
+import static com.lenny.accesscentral.access.AccessRequestController.IDEMPOTENCY_KEY_HEADER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,7 +50,7 @@ class IdempotencyTest {
     private static MockHttpServletRequestBuilder create(String user, String key, String json) {
         return post("/api/access-requests")
                 .with(httpBasic(user, PASSWORD))
-                .header("Idempotency-Key", key)
+                .header(IDEMPOTENCY_KEY_HEADER, key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
     }
@@ -144,7 +145,7 @@ class IdempotencyTest {
     void wrongPasswordIsRejectedBeforeAnythingRuns() throws Exception {
         mvc.perform(post("/api/access-requests")
                         .with(httpBasic("alice", "wrong-password"))
-                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .header(IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("alice", "trade-reporting", "READ_ONLY")))
                 .andExpect(status().isUnauthorized());

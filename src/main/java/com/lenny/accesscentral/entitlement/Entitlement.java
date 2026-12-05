@@ -12,7 +12,6 @@ import java.time.Instant;
 
 /**
  * The access someone ACTUALLY HAS. Exactly one per approved request (unique request_id in the schema).
- * Retry columns (attempts, next attempt, last error, escalation) arrive in V2 at step 6.
  */
 @Entity
 @Table(name = "entitlement")
