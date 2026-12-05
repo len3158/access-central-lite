@@ -1,16 +1,25 @@
 package com.lenny.accesscentral.access;
 
+import static com.lenny.accesscentral.audit.AuditAction.APPROVED;
+import static com.lenny.accesscentral.audit.AuditAction.PROVISIONED;
+import static com.lenny.accesscentral.audit.AuditAction.REJECTED;
 import static com.lenny.accesscentral.audit.AuditAction.REQUEST_CREATED;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
 import com.lenny.accesscentral.audit.AuditService;
+import com.lenny.accesscentral.entitlement.Entitlement;
+import com.lenny.accesscentral.entitlement.EntitlementRepository;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -34,17 +43,26 @@ public class AccessRequestService {
     }
 
     static final String ENTITY = "ACCESS_REQUEST";
+    static final String ENTITLEMENT_ENTITY = "ENTITLEMENT";
+
+    /**
+     * Security events (not audit entries) go to their own named logger, so in production they can be
+     * routed to the security monitoring system (SIEM) by logging config alone, without a code change.
+     */
+    private static final Logger SECURITY_EVENTS = LoggerFactory.getLogger("security-events");
 
     private final AccessRequestRepository requests;
+    private final EntitlementRepository entitlements;
     private final AuditService audit;
     private final Clock clock;
     private final TransactionTemplate tx;
     private final Set<String> knownSystems;
 
-    public AccessRequestService(AccessRequestRepository requests, AuditService audit, Clock clock,
-                                PlatformTransactionManager txManager,
+    public AccessRequestService(AccessRequestRepository requests, EntitlementRepository entitlements,
+                                AuditService audit, Clock clock, PlatformTransactionManager txManager,
                                 @Value("${access.systems}") Set<String> knownSystems) {
         this.requests = requests;
+        this.entitlements = entitlements;
         this.audit = audit;
         this.clock = clock;
         this.tx = new TransactionTemplate(txManager);
@@ -138,5 +156,85 @@ public class AccessRequestService {
             // falls through to the 400 status code below
         }
         throw new ResponseStatusException(BAD_REQUEST, "Idempotency-Key must be a UUID");
+    }
+
+    /**
+     * Approves a pending request and provisions exactly one entitlement.
+     * Safe to deliver more than once.
+     * Two layers of defence:
+     *  1. The row lock: a second delivery waits for the first to commit, then sees APPROVED and does
+     *     nothing. Duplicates become a clean, ordered no-op instead of a crash.
+     *  2. The unique constraint on entitlement.request_id: if the lock were ever bypassed, the database
+     *     still refuses a second entitlement.
+     * A duplicate gets 200 with the current state, not an error: the sender did nothing wrong.
+     */
+    public AccessRequest approve(Long id, String approverId) {
+        return tx.execute(status -> {
+            AccessRequest request = lock(id);
+            enforceSeparationOfDuties(request, approverId, "approve");
+            switch (request.getStatus()) {
+                case PENDING -> {
+                    request.decide(AccessRequestStatus.APPROVED, approverId, clock.instant());
+                    Entitlement entitlement = entitlements.save(new Entitlement(request.getId(),
+                            request.getRequesterId(), request.getTargetSystem(), request.getRoleRequested(),
+                            clock.instant()));
+                    audit.record(approverId, APPROVED, ENTITY, id,
+                            "Approved request from " + request.getRequesterId() + ": " + request.getJustification());
+                    audit.record(approverId, PROVISIONED, ENTITLEMENT_ENTITY, entitlement.getId(),
+                            request.getRoleRequested() + " on " + request.getTargetSystem()
+                                    + " for " + request.getRequesterId());
+                }
+                case REJECTED -> throw new ResponseStatusException(CONFLICT, "Request was already rejected");
+                // Already approved, maybe revoked since. A late duplicate must never re-grant a removed access.
+                case APPROVED, REVOKE_PENDING, REVOKED -> {
+                }
+            }
+            return request;
+        });
+    }
+
+    /** Rejects a pending request. Rejecting twice is a no-op; rejecting an approved request is a conflict. */
+    public AccessRequest reject(Long id, String approverId, String reason) {
+        return tx.execute(status -> {
+            AccessRequest request = lock(id);
+            enforceSeparationOfDuties(request, approverId, "reject");
+            switch (request.getStatus()) {
+                case PENDING -> {
+                    request.decide(AccessRequestStatus.REJECTED, approverId, clock.instant());
+                    audit.record(approverId, REJECTED, ENTITY, id, reason);
+                }
+                case REJECTED -> {
+                }
+                case APPROVED, REVOKE_PENDING, REVOKED ->
+                        throw new ResponseStatusException(CONFLICT, "Request was already approved; revoke it instead");
+            }
+            return request;
+        });
+    }
+
+    public AccessRequest get(Long id) {
+        return requests.findById(id).orElseThrow(() -> notFound(id));
+    }
+
+    private AccessRequest lock(Long id) {
+        return requests.findByIdForUpdate(id).orElseThrow(() -> notFound(id));
+    }
+
+    /**
+     * Separation of duties: nobody decides their own request, whatever roles they hold.
+     * Checked before anything is written, so a blocked attempt changes nothing and therefore writes
+     * nothing to the audit log (the audit log records state changes).
+     * The attempt itself is still a security signal, so it is logged as a security event.
+     */
+    private static void enforceSeparationOfDuties(AccessRequest request, String approverId, String decision) {
+        if (request.getRequesterId().equals(approverId)) {
+            SECURITY_EVENTS.warn("SoD violation attempt: {} tried to {} their own access request {}",
+                    approverId, decision, request.getId());
+            throw new ResponseStatusException(FORBIDDEN, "Separation of duties: you cannot decide your own request");
+        }
+    }
+
+    private static ResponseStatusException notFound(Long id) {
+        return new ResponseStatusException(NOT_FOUND, "No access request " + id);
     }
 }
