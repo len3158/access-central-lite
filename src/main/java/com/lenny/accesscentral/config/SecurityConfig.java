@@ -1,10 +1,14 @@
 package com.lenny.accesscentral.config;
 
+import static com.lenny.accesscentral.security.Roles.APPROVER;
+import static com.lenny.accesscentral.security.Roles.AUDITOR;
+import static com.lenny.accesscentral.security.Roles.REQUESTER;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -13,13 +17,17 @@ import org.springframework.security.provisioning.JdbcUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Authentication (who are you?) for the whole API.
+ * Authentication (who are you?) and coarse authorization (may your role call this endpoint at all?).
+ * Rules about one specific record (separation of duties, "only your own requests") live in the services,
+ * because only they know whose record it is.
  *
  * - Users and roles are read from the users/authorities tables: the stand-in for the directory.
  *   A user with enabled = FALSE cannot log in.
  * - HTTP Basic: demo only, no tokens. Not a security product.
  * - CSRF off: CSRF attacks ride on a browser's cookies. This API uses no cookies or sessions
  *   (STATELESS, credentials on every request), so there is nothing for CSRF to ride on.
+ * - Default deny: an endpoint who is not listed below is refused, so a new endpoint stays closed until
+ *   someone deliberately opens it.
  */
 @Configuration
 public class SecurityConfig {
@@ -27,7 +35,18 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         return http
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/access-requests").hasRole(REQUESTER)
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/access-requests/*/approve",
+                                "/api/access-requests/*/reject").hasRole(APPROVER)
+                        // Any logged-in user; the service filters what each one may see.
+                        .requestMatchers(HttpMethod.GET, "/api/access-requests", "/api/access-requests/*").authenticated()
+                        // Auditors only: those who act (approvers) don't review the record of their own actions.
+                        .requestMatchers(HttpMethod.GET, "/api/audit-log").hasRole(AUDITOR)
+                        // Spring's error page, so a 400/404 isn't turned into a 401.
+                        .requestMatchers("/error").permitAll()
+                        .anyRequest().denyAll())
                 .httpBasic(withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
