@@ -3,6 +3,7 @@ package com.lenny.accesscentral.access;
 import com.lenny.accesscentral.access.AccessRequestService.NewAccessRequest;
 import com.lenny.accesscentral.entitlement.EntitlementRepository;
 import com.lenny.accesscentral.entitlement.EntitlementStatus;
+import com.lenny.accesscentral.entitlement.RevocationService;
 import com.lenny.accesscentral.security.Roles;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +12,7 @@ import java.net.URI;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +39,7 @@ public class AccessRequestController {
     }
 
     /** The access granted by this request, if any. */
-    public record EntitlementView(Long id, EntitlementStatus status, String provisionedAt) {
+    public record EntitlementView(Long id, EntitlementStatus status, String provisionedAt, String revokedAt) {
     }
 
     public record Rejection(@NotBlank @Size(max = 500) String reason) {
@@ -47,10 +49,13 @@ public class AccessRequestController {
     }
 
     private final AccessRequestService service;
+    private final RevocationService revocations;
     private final EntitlementRepository entitlements;
 
-    public AccessRequestController(AccessRequestService service, EntitlementRepository entitlements) {
+    public AccessRequestController(AccessRequestService service, RevocationService revocations,
+                                   EntitlementRepository entitlements) {
         this.service = service;
+        this.revocations = revocations;
         this.entitlements = entitlements;
     }
 
@@ -100,13 +105,27 @@ public class AccessRequestController {
         return view(service.getVisibleTo(id, auth.getName(), seesEveryone(auth)));
     }
 
+    /**
+     * 200 OK when the downstream system confirmed the access has been revoked.
+     * 202 Accepted when revocation is still pending: the downstream call failed and a retry is scheduled
+     * or, after escalation, a person has to act.
+     */
+    @PostMapping("/{id}/revoke")
+    public ResponseEntity<RequestView> revoke(@PathVariable Long id, Authentication auth) {
+        revocations.revoke(id, auth.getName(), Roles.has(auth, Roles.APPROVER), seesEveryone(auth));
+        RequestView view = view(service.get(id));
+        return ResponseEntity.status(view.status() == AccessRequestStatus.REVOKED ? HttpStatus.OK : HttpStatus.ACCEPTED)
+                .body(view);
+    }
+
     private static boolean seesEveryone(Authentication auth) {
         return Roles.has(auth, Roles.APPROVER) || Roles.has(auth, Roles.AUDITOR);
     }
 
     private RequestView view(AccessRequest r) {
         EntitlementView entitlement = entitlements.findByRequestId(r.getId())
-                .map(e -> new EntitlementView(e.getId(), e.getStatus(), e.getProvisionedAt().toString()))
+                .map(e -> new EntitlementView(e.getId(), e.getStatus(), e.getProvisionedAt().toString(),
+                        e.getRevokedAt() == null ? null : e.getRevokedAt().toString()))
                 .orElse(null);
         return new RequestView(r.getId(), r.getRequesterId(), r.getTargetSystem(), r.getRoleRequested(),
                 r.getJustification(), r.getStatus(), String.valueOf(r.getCreatedAt()), r.getDecidedBy(),
