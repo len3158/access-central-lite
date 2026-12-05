@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/access-requests")
 public class AccessRequestController {
 
+    /** One spelling of the header name, shared by the controller and the tests. */
+    public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
     /** What the API returns. Never the JPA entity itself, so the API shape doesn't leak the table. */
     public record RequestView(Long id, String requesterId, String targetSystem, String roleRequested,
                               String justification, AccessRequestStatus status, String createdAt,
@@ -37,7 +40,7 @@ public class AccessRequestController {
     /** returns 201 when created for the first time; 200 OK with the original request on a replay. A missing header
      * returns 400. */
     @PostMapping
-    public ResponseEntity<RequestView> create(@RequestHeader("Idempotency-Key") String key, // TODO organize header key somewhere?
+    public ResponseEntity<RequestView> create(@RequestHeader(IDEMPOTENCY_KEY_HEADER) String key,
                                               @Valid @RequestBody NewAccessRequest body,
                                               Authentication auth) {
         var result = service.create(auth.getName(), key, body);

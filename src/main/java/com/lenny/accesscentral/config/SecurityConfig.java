@@ -13,7 +13,7 @@ import org.springframework.security.provisioning.JdbcUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Step 3: LOGIN only (who are you?). Role rules (what may you do?) come in step 5.
+ * Authentication (who are you?) for the whole API.
  *
  * - Users and roles are read from the users/authorities tables: the stand-in for the directory.
  *   A user with enabled = FALSE cannot log in.
