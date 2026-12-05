@@ -22,6 +22,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -214,6 +216,36 @@ public class AccessRequestService {
 
     public AccessRequest get(Long id) {
         return requests.findById(id).orElseThrow(() -> notFound(id));
+    }
+
+    /**
+     * One request, only if this viewer may see it.
+     *
+     * Someone else's request answers 404, exactly like a request that doesn't exist, even though
+     * 403 ("it exists, but it isn't yours") would be more accurate. 403 would confirm that the id exists,
+     * so anyone could probe ids one by one to learn which requests exist and how many there are.
+     * 404 reveals nothing.
+     *
+     * OWASP, Insecure Direct Object Reference Prevention Cheat Sheet ("Fixing the code", Java and Spring Boot
+     * example): "If the resource's existence is sensitive, use the scoped lookup and map both cases to the
+     * same public response", such as a 404.
+     *   <a href="https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html">See documentation</a>
+     *
+     * GitHub does the same: it "uses a 404 Not Found response instead of a 403 Forbidden response
+     * to avoid confirming the existence of private repositories".
+     *   <a href="https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api">See documentation</a>
+     */
+    public AccessRequest getVisibleTo(Long id, String viewer, boolean seesEveryone) {
+        AccessRequest request = get(id);
+        if (!seesEveryone && !request.getRequesterId().equals(viewer)) {
+            throw notFound(id);
+        }
+        return request;
+    }
+
+    /** onlyRequester = null lists everyone's requests; otherwise only that requester's own. */
+    public Page<AccessRequest> search(AccessRequestStatus status, String onlyRequester, Pageable pageable) {
+        return requests.search(status, onlyRequester, pageable);
     }
 
     private AccessRequest lock(Long id) {
