@@ -41,7 +41,7 @@ class SoDTest extends ApiTestSupport {
     }
 
     @Test
-    void bobCanApproveSomeoneElsesRequest() throws Exception {
+    void bobCanApproveSomeoneElseRequest() throws Exception {
         long id = createRequest("alice", "payments-ledger", "READ_ONLY");
 
         approve("bob", id).andExpect(status().isOk());
