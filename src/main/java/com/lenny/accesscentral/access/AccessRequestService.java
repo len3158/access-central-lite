@@ -257,6 +257,11 @@ public class AccessRequestService {
      * Checked before anything is written, so a blocked attempt changes nothing and therefore writes
      * nothing to the audit log (the audit log records state changes).
      * The attempt itself is still a security signal, so it is logged as a security event.
+     *
+     * Where that WARN goes: this is where a SIEM such as splunk would collect security logs from the back-end and send alerts
+     * the security team. One self-approval attempt can be a mistake, but the same user trying it on several
+     * systems in a short window is a clear pattern worth an alert. For the scope of this project,
+     * the alert only goes to the console.
      */
     private static void enforceSeparationOfDuties(AccessRequest request, String approverId, String decision) {
         if (request.getRequesterId().equals(approverId)) {
