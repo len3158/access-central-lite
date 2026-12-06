@@ -16,6 +16,10 @@ public final class Roles {
     }
 
     public static boolean has(Authentication auth, String role) {
-        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
+        return auth.getAuthorities().stream().anyMatch(a -> {
+            String authority = a.getAuthority();
+            assert authority != null;
+            return authority.equals("ROLE_" + role);
+        });
     }
 }
