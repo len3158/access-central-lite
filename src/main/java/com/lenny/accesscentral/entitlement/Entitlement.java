@@ -30,6 +30,11 @@ public class Entitlement {
     private Instant provisionedAt;
     private Instant revokeRequestedAt;
     private Instant revokedAt;
+    private int revokeAttempts;
+    /** When the next revoke attempt is due. While a downstream call is in flight it is the claim lease. */
+    private Instant nextAttemptAt;
+    private String lastError;
+    private Instant escalatedAt;
 
     /** Required by JPA only. */
     protected Entitlement() {
@@ -49,9 +54,32 @@ public class Entitlement {
         this.revokeRequestedAt = at;
     }
 
+    /**
+     * Counts one more attempt and holds it until leaseUntil, so no other worker starts the same call
+     * meanwhile. If the app crashes mid-call, the lease runs out and the retry scheduler picks it up.
+     */
+    void claimAttempt(Instant leaseUntil) {
+        this.revokeAttempts++;
+        this.nextAttemptAt = leaseUntil;
+    }
+
     void markRevoked(Instant at) {
         this.status = EntitlementStatus.REVOKED;
         this.revokedAt = at;
+        this.nextAttemptAt = null;
+        this.lastError = null;
+    }
+
+    /** Stays REVOKE_PENDING. retryAt is null when no automatic retry is left. */
+    void markFailed(String error, Instant retryAt) {
+        this.lastError = error.length() > 500 ? error.substring(0, 500) : error;
+        this.nextAttemptAt = retryAt;
+    }
+
+    /** A person has to act. Automatic retries stop. */
+    public void escalate(Instant at) {
+        this.escalatedAt = at;
+        this.nextAttemptAt = null;
     }
 
     public Long getId() { return id; }
@@ -63,4 +91,9 @@ public class Entitlement {
     public Instant getProvisionedAt() { return provisionedAt; }
     public Instant getRevokeRequestedAt() { return revokeRequestedAt; }
     public Instant getRevokedAt() { return revokedAt; }
+    public int getRevokeAttempts() { return revokeAttempts; }
+    public Instant getNextAttemptAt() { return nextAttemptAt; }
+    public String getLastError() { return lastError; }
+    public Instant getEscalatedAt() { return escalatedAt; }
+    public boolean isEscalated() { return escalatedAt != null; }
 }
