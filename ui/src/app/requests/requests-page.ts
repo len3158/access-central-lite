@@ -2,16 +2,12 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpStatusCode, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { APP_CONFIG, endpoints } from '../app-config';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../auth/role';
 import { RequestForm, Submitted } from './request-form';
-import { AccessRequest, REQUESTS_URL, RequestPage, RequestStatus } from './requests.api';
+import { AccessRequest, RequestPage, RequestStatus } from './requests.api';
 import { StatusBadge } from './status-badge';
-
-const PAGE_SIZE = 20;
-
-/** How often the list is refreshed while a revocation is waiting for the target system. */
-const PENDING_REFRESH_MS = 5000;
 
 /** The banner above the list. The tone picks its colour. */
 export interface Notice {
@@ -32,6 +28,8 @@ export interface Notice {
 export class RequestsPage {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
+  private readonly config = inject(APP_CONFIG).requests;
+  private readonly api = endpoints(inject(APP_CONFIG));
 
   protected readonly seesEveryone = this.auth.seesEveryone;
 
@@ -51,13 +49,13 @@ export class RequestsPage {
 
   /** Refetches by itself whenever page() changes. */
   protected readonly requests = httpResource<RequestPage>(() => ({
-    url: REQUESTS_URL,
-    params: { page: this.page(), size: PAGE_SIZE },
+    url: this.api.accessRequests,
+    params: { page: this.page(), size: this.config.pageSize },
   }));
 
   protected readonly rows = computed(() => (this.requests.hasValue() ? this.requests.value().content : []));
   protected readonly total = computed(() => (this.requests.hasValue() ? this.requests.value().totalElements : 0));
-  protected readonly lastPage = computed(() => Math.max(0, Math.ceil(this.total() / PAGE_SIZE) - 1));
+  protected readonly lastPage = computed(() => Math.max(0, Math.ceil(this.total() / this.config.pageSize) - 1));
 
   private readonly hasPendingRevocation = computed(() =>
     this.rows().some((r) => r.status === RequestStatus.RevokePending),
@@ -70,7 +68,7 @@ export class RequestsPage {
       if (!this.hasPendingRevocation() || this.requests.isLoading()) {
         return;
       }
-      const timer = setTimeout(() => this.requests.reload(), PENDING_REFRESH_MS);
+      const timer = setTimeout(() => this.requests.reload(), this.config.pendingRefreshMs);
       onCleanup(() => clearTimeout(timer));
     });
   }
@@ -119,7 +117,7 @@ export class RequestsPage {
     this.revoking.set(r.id);
     try {
       const response = await firstValueFrom(
-        this.http.post<AccessRequest>(`${REQUESTS_URL}/${r.id}/revoke`, null, { observe: 'response' }),
+        this.http.post<AccessRequest>(this.api.revoke(r.id), null, { observe: 'response' }),
       );
       this.notice.set(
         response.status === HttpStatusCode.Accepted

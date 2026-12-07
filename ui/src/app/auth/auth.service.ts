@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { APP_CONFIG, endpoints } from '../app-config';
 import { Role } from './role';
 
 /** The answer of GET /api/me. */
@@ -17,6 +18,7 @@ export interface Me {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly api = endpoints(inject(APP_CONFIG));
 
   private readonly authHeader = signal<string | null>(null);
   private readonly me = signal<Me | null>(null);
@@ -44,7 +46,7 @@ export class AuthService {
     const header = basic(username, password);
     // The header is set here, not by the interceptor: nothing is stored until the server says yes.
     const me = await firstValueFrom(
-      this.http.get<Me>('/api/me', { headers: new HttpHeaders({ Authorization: header }) }),
+      this.http.get<Me>(this.api.me, { headers: new HttpHeaders({ Authorization: header }) }),
     );
     this.authHeader.set(header);
     this.me.set(me);

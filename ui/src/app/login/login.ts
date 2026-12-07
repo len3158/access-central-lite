@@ -1,14 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { APP_CONFIG } from '../app-config';
 import { AuthService } from '../auth/auth.service';
-
-/** The seeded demo users (V1 migration). Picking one only fills in the username. */
-const DEMO_USERS = [
-  { name: 'alice', roles: 'Requester' },
-  { name: 'bob', roles: 'Requester · Approver' },
-  { name: 'carol', roles: 'Auditor (read-only)' },
-];
 
 @Component({
   selector: 'app-login',
@@ -19,9 +13,10 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly demoUsers = DEMO_USERS;
-  protected readonly username = signal('alice');
-  protected readonly password = signal('demo-password');
+  /** Demo shortcuts from the config: picking one only fills in the username. */
+  protected readonly demo = inject(APP_CONFIG).demo;
+  protected readonly username = signal(this.demo?.accounts[0]?.name ?? '');
+  protected readonly password = signal(this.demo?.password ?? '');
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
 
@@ -42,9 +37,9 @@ export class Login {
       await this.router.navigateByUrl('/');
     } catch (err) {
       this.error.set(
-        err instanceof HttpErrorResponse && err.status === 401
+        err instanceof HttpErrorResponse && err.status === HttpStatusCode.Unauthorized
           ? 'Wrong username or password.'
-          : "Can't reach the server. Is the Spring app running on port 8080?",
+          : "Can't reach the server. Is the Spring app running?",
       );
     } finally {
       this.busy.set(false);

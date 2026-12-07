@@ -1,7 +1,8 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpStatusCode } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { APP_CONFIG } from '../app-config';
 import { AuthService } from './auth.service';
 
 /**
@@ -13,7 +14,7 @@ import { AuthService } from './auth.service';
  * disabled in the directory): sign out and go back to the login screen.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith('/api/')) {
+  if (!req.url.startsWith(`${inject(APP_CONFIG).api.baseUrl}/`)) {
     return next(req);
   }
   const auth = inject(AuthService);
@@ -28,7 +29,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req.clone({ headers })).pipe(
     catchError((err: unknown) => {
-      if (usesStored && err instanceof HttpErrorResponse && err.status === 401) {
+      if (usesStored && err instanceof HttpErrorResponse && err.status === HttpStatusCode.Unauthorized) {
         auth.logout();
         router.navigateByUrl('/login');
       }

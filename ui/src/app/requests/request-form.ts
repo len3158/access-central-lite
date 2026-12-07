@@ -1,8 +1,9 @@
-import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpStatusCode, httpResource } from '@angular/common/http';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { APP_CONFIG, endpoints } from '../app-config';
 import { AuthService } from '../auth/auth.service';
-import { AccessRequest, IDEMPOTENCY_KEY_HEADER, NewRequest, REQUESTS_URL, SYSTEMS_URL } from './requests.api';
+import { AccessRequest, IDEMPOTENCY_KEY_HEADER, NewRequest } from './requests.api';
 
 /** What the page is told after a submit the server accepted. */
 export interface Submitted {
@@ -10,8 +11,6 @@ export interface Submitted {
   /** false when the server recognised the key and returned the request it already had (200, not 201). */
   created: boolean;
 }
-
-const JUSTIFICATION_MAX = 500;
 
 /**
  * Files a new access request with an Idempotency-Key.
@@ -31,10 +30,12 @@ const JUSTIFICATION_MAX = 500;
 export class RequestForm {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly config = inject(APP_CONFIG);
+  private readonly api = endpoints(this.config);
 
   readonly submitted = output<Submitted>();
 
-  protected readonly systems = httpResource<string[]>(() => SYSTEMS_URL);
+  protected readonly systems = httpResource<string[]>(() => this.api.systems);
 
   protected readonly targetSystem = signal('');
   protected readonly roleRequested = signal('');
@@ -46,7 +47,7 @@ export class RequestForm {
   /** True after a failure where the request may or may not have been saved. */
   protected readonly retrySafe = signal(false);
 
-  protected readonly justificationMax = JUSTIFICATION_MAX;
+  protected readonly limits = this.config.limits;
   protected readonly complete = computed(
     () => !!this.targetSystem() && !!this.roleRequested().trim() && !!this.justification().trim(),
   );
@@ -73,12 +74,12 @@ export class RequestForm {
     this.error.set(null);
     try {
       const response = await firstValueFrom(
-        this.http.post<AccessRequest>(REQUESTS_URL, body, {
+        this.http.post<AccessRequest>(this.api.accessRequests, body, {
           headers: { [IDEMPOTENCY_KEY_HEADER]: this.key() },
           observe: 'response',
         }),
       );
-      this.submitted.emit({ request: response.body!, created: response.status === 201 });
+      this.submitted.emit({ request: response.body!, created: response.status === HttpStatusCode.Created });
       this.reset();
     } catch (err) {
       this.handleFailure(err);
@@ -91,7 +92,7 @@ export class RequestForm {
     const status = err instanceof HttpErrorResponse ? err.status : 0;
     // No answer, or a server error: the request may have been saved before the reply was lost.
     // Keep the key, so sending it again returns that request instead of creating another duplicate.
-    if (status === 0 || status >= 500) {
+    if (status === 0 || status >= HttpStatusCode.InternalServerError) {
       this.retrySafe.set(true);
       this.error.set("We couldn't confirm your request was saved.");
       return;

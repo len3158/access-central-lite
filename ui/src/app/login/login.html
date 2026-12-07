@@ -1,8 +1,17 @@
 <main class="page">
   <form class="card" (submit)="submit($event)" novalidate>
     <div class="brand">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg
+        width="36"
+        height="36"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
         <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"></path>
         <path d="M9 12l2 2 4-4"></path>
       </svg>
@@ -12,24 +21,44 @@
       </div>
     </div>
 
-    <fieldset class="demo">
-      <legend>Demo accounts</legend>
-      @for (u of demoUsers; track u.name) {
-        <button type="button" class="demo-user" [class.selected]="u.name === username()"
-                [attr.aria-pressed]="u.name === username()" (click)="pick(u.name)">
-          <span class="name">{{ u.name }}</span>
-          <span class="muted">{{ u.roles }}</span>
-        </button>
-      }
-    </fieldset>
+    @if (demo) {
+      <fieldset class="demo">
+        <legend>Demo accounts</legend>
+        @for (u of demo.accounts; track u.name) {
+          <button
+            type="button"
+            class="demo-user"
+            [class.selected]="u.name === username()"
+            [attr.aria-pressed]="u.name === username()"
+            (click)="pick(u.name)"
+          >
+            <span class="name">{{ u.name }}</span>
+            <span class="muted">{{ u.roles }}</span>
+          </button>
+        }
+      </fieldset>
+    }
 
-    <label>Username
-      <input name="username" autocomplete="username" required
-             [value]="username()" (input)="username.set($any($event.target).value)">
+    <label
+      >Username
+      <input
+        name="username"
+        autocomplete="username"
+        required
+        [value]="username()"
+        (input)="username.set($any($event.target).value)"
+      />
     </label>
-    <label>Password
-      <input name="password" type="password" autocomplete="current-password" required
-             [value]="password()" (input)="password.set($any($event.target).value)">
+    <label
+      >Password
+      <input
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        required
+        [value]="password()"
+        (input)="password.set($any($event.target).value)"
+      />
     </label>
 
     @if (error(); as message) {
@@ -41,7 +70,9 @@
     </button>
 
     <p class="muted small">
-      All demo users share the password <code>demo-password</code>.
+      @if (demo) {
+        All demo users share the password <code>{{ demo.password }}</code>.
+      }
       Credentials are kept in memory only: refreshing the page signs you out.
     </p>
   </form>
