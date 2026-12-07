@@ -36,6 +36,8 @@ public class SecurityConfig {
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
+                        // Any logged-in user, about themselves only.
+                        .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/access-requests").hasRole(REQUESTER)
                         .requestMatchers(HttpMethod.POST,
                                 "/api/access-requests/*/approve",
