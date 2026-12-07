@@ -30,7 +30,7 @@ describe('RequestsPage', () => {
   let backend: HttpTestingController;
   let fixture: ComponentFixture<RequestsPage>;
 
-  async function render(roles: Role[]) {
+  async function render(roles: Role[], username = 'alice') {
     await TestBed.configureTestingModule({
       imports: [RequestsPage],
       providers: [
@@ -39,6 +39,7 @@ describe('RequestsPage', () => {
         {
           provide: AuthService,
           useValue: {
+            user: () => ({ username, roles }),
             hasRole: (r: Role) => roles.includes(r),
             seesEveryone: () => roles.includes(Role.Approver) || roles.includes(Role.Auditor),
           },
@@ -73,7 +74,7 @@ describe('RequestsPage', () => {
     await answer(page([request(12, { status: RequestStatus.Approved, decidedBy: 'bob' }), request(14)]));
 
     expect(el.querySelector('h1')!.textContent).toBe('My requests');
-    expect(headers(el)).toEqual(['#', 'System', 'Role', 'Status', 'Created']);
+    expect(headers(el)).toEqual(['#', 'System', 'Role', 'Status', 'Created', 'Action']);
     expect(cells(el, 0).slice(0, 3)).toEqual(['12', 'payroll-db', 'read-only']);
     const status = el.querySelectorAll('tbody tr')[0];
     expect(status.querySelector('app-status-badge')!.textContent).toBe('Approved');
@@ -143,5 +144,131 @@ describe('RequestsPage', () => {
     TestBed.tick();
     await answer(page([request(21)], 45, 1), 1);
     expect(el.querySelector('.pager')!.textContent).toContain('Page 2 of 3');
+  });
+
+  describe('revoke', () => {
+    const revokeButton = (el: HTMLElement, row: number) =>
+      [...el.querySelectorAll('tbody tr')[row].querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => b.textContent!.trim() === 'Revoke',
+      );
+
+    async function confirmRevoke(el: HTMLElement, row: number) {
+      revokeButton(el, row)!.click();
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.confirm .danger')!.click();
+      // Not whenStable(): it would wait for the POST this test is about to answer.
+      TestBed.tick();
+      return backend.expectOne((r) => r.method === 'POST' && /\/api\/access-requests\/\d+\/revoke$/.test(r.url));
+    }
+
+    /** Lets the revoke call finish; the page then reloads the list, which the test answers next. */
+    async function settle() {
+      await new Promise((r) => setTimeout(r));
+      TestBed.tick();
+    }
+
+    it('offers Revoke on your own granted access only', async () => {
+      const el = await render([Role.Requester]);
+      await answer(page([request(12, { status: RequestStatus.Approved }), request(14)]));
+
+      expect(revokeButton(el, 0)).toBeDefined();
+      expect(revokeButton(el, 1)).toBeUndefined();
+    });
+
+    it("lets an approver revoke someone else's access", async () => {
+      const el = await render([Role.Approver, Role.Requester], 'bob');
+      await answer(page([request(12, { requesterId: 'alice', status: RequestStatus.Approved })]));
+
+      expect(revokeButton(el, 0)).toBeDefined();
+    });
+
+    it('gives an auditor no action column', async () => {
+      const el = await render([Role.Auditor], 'carol');
+      await answer(page([request(12, { status: RequestStatus.Approved })]));
+
+      expect(headers(el)).not.toContain('Action');
+      expect(el.querySelector('tbody button')).toBeNull();
+    });
+
+    it('asks before revoking, and Cancel backs out without a call', async () => {
+      const el = await render([Role.Requester]);
+      await answer(page([request(12, { status: RequestStatus.Approved, targetSystem: 'trade-reporting' })]));
+
+      revokeButton(el, 0)!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('.confirm')!.textContent).toContain('Revoke?');
+      expect(el.querySelector('.confirm .danger')!.getAttribute('aria-label')).toBe(
+        'Confirm: revoke access to trade-reporting',
+      );
+
+      el.querySelector<HTMLButtonElement>('.confirm .secondary')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('.confirm')).toBeNull();
+      expect(revokeButton(el, 0)).toBeDefined();
+    });
+
+    it('confirms a revocation the target system accepted (200) and reloads the list', async () => {
+      const el = await render([Role.Requester]);
+      await answer(page([request(12, { status: RequestStatus.Approved, targetSystem: 'trade-reporting' })]));
+
+      (await confirmRevoke(el, 0)).flush(request(12, { status: RequestStatus.Revoked }), { status: 200, statusText: 'OK' });
+      await settle();
+      await answer(page([request(12, { status: RequestStatus.Revoked })]));
+
+      expect(el.querySelector('.notice.success')!.textContent).toContain('Access to trade-reporting (#12) revoked.');
+      expect(revokeButton(el, 0)).toBeUndefined();
+    });
+
+    it('explains a 202: accepted, still waiting for the target system', async () => {
+      const el = await render([Role.Requester]);
+      await answer(page([request(12, { status: RequestStatus.Approved, targetSystem: 'trade-reporting' })]));
+
+      (await confirmRevoke(el, 0)).flush(request(12, { status: RequestStatus.RevokePending }), {
+        status: 202,
+        statusText: 'Accepted',
+      });
+      await settle();
+      await answer(page([request(12, { status: RequestStatus.RevokePending })]));
+
+      const notice = el.querySelector('.notice.pending')!;
+      expect(notice.getAttribute('role')).toBe('status');
+      expect(notice.textContent).toContain("trade-reporting hasn't confirmed yet");
+    });
+
+    it("shows the server's reason when it refuses", async () => {
+      const el = await render([Role.Requester]);
+      await answer(page([request(12, { status: RequestStatus.Approved })]));
+
+      (await confirmRevoke(el, 0)).flush(
+        { status: 409, detail: 'Request has no entitlement to revoke' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+      await answer(page([request(12, { status: RequestStatus.Approved })]));
+
+      const notice = el.querySelector('.notice.error')!;
+      expect(notice.getAttribute('role')).toBe('alert');
+      expect(notice.textContent).toContain('Request has no entitlement to revoke');
+    });
+
+    it('refreshes the list while a revocation is pending, until it is confirmed', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const el = await render([Role.Requester]);
+        await answer(page([request(12, { status: RequestStatus.RevokePending })]));
+
+        await vi.advanceTimersByTimeAsync(5000);
+        TestBed.tick();
+        await answer(page([request(12, { status: RequestStatus.Revoked })]));
+        expect(el.querySelector('app-status-badge')!.textContent).toBe('Revoked');
+
+        // Nothing pending any more: no further refresh.
+        await vi.advanceTimersByTimeAsync(15000);
+        TestBed.tick();
+        backend.expectNone((r) => r.url === '/api/access-requests');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

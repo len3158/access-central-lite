@@ -10,9 +10,9 @@
     </p>
   </div>
 
-  @if (notice(); as message) {
-    <div class="notice" role="status">
-      <span>{{ message }}</span>
+  @if (notice(); as n) {
+    <div class="notice" [class]="n.tone" [attr.role]="n.tone === 'error' ? 'alert' : 'status'">
+      <span>{{ n.text }}</span>
       <button type="button" class="dismiss" aria-label="Dismiss" (click)="notice.set(null)">
         <svg
           width="16"
@@ -67,6 +67,9 @@
                 <th scope="col">Role</th>
                 <th scope="col">Status</th>
                 <th scope="col">Created</th>
+                @if (canAct()) {
+                  <th scope="col" class="actions">Action</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -76,7 +79,7 @@
                   @if (seesEveryone()) {
                     <td class="strong">{{ r.requesterId }}</td>
                   }
-                  <td class="strong">{{ r.targetSystem }}</td>
+                  <td class="strong nowrap">{{ r.targetSystem }}</td>
                   <td>{{ r.roleRequested }}</td>
                   <td>
                     <app-status-badge [status]="r.status" />
@@ -84,7 +87,37 @@
                       <div class="note">{{ n }}</div>
                     }
                   </td>
-                  <td class="muted">{{ r.createdAt | date: 'MMM d, HH:mm' }}</td>
+                  <td class="muted nowrap">{{ r.createdAt | date: 'MMM d, HH:mm' }}</td>
+                  @if (canAct()) {
+                    <td class="actions">
+                      @if (confirming() === r.id) {
+                        <div class="confirm">
+                          <span>Revoke?</span>
+                          <button type="button" class="secondary" (click)="confirming.set(null)">
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            class="danger"
+                            [attr.aria-label]="'Confirm: revoke access to ' + r.targetSystem"
+                            (click)="revoke(r)"
+                          >
+                            Revoke
+                          </button>
+                        </div>
+                      } @else if (canRevoke(r)) {
+                        <button
+                          type="button"
+                          class="secondary"
+                          [disabled]="revoking() === r.id"
+                          [attr.aria-label]="'Revoke request ' + r.id"
+                          (click)="confirming.set(r.id)"
+                        >
+                          {{ revoking() === r.id ? 'Revoking…' : 'Revoke' }}
+                        </button>
+                      }
+                    </td>
+                  }
                 </tr>
               }
             </tbody>

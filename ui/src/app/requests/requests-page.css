@@ -167,10 +167,26 @@ button:focus-visible {
   gap: 12px;
   padding: 10px 12px 10px 16px;
   border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice.success {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   color: #14532d;
-  font-size: 14px;
+}
+
+.notice.pending {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #7c2d12;
+}
+
+.notice.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #7f1d1d;
 }
 
 .dismiss {
@@ -183,5 +199,36 @@ button:focus-visible {
   border-radius: var(--radius);
   background: none;
   color: inherit;
+  cursor: pointer;
+}
+
+th.actions,
+td.actions {
+  text-align: right;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.confirm {
+  display: inline-flex;
+  white-space: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.danger {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
