@@ -1,0 +1,44 @@
+<form class="card" (submit)="submit($event)" aria-labelledby="new-request-title" novalidate>
+  <h2 id="new-request-title">Request access</h2>
+
+  <label>Target system
+    <select name="targetSystem" required [value]="targetSystem()"
+            (change)="edit('targetSystem', $any($event.target).value)">
+      <option value="" disabled>{{ systems.isLoading() ? 'Loading…' : 'Choose a system' }}</option>
+      @if (systems.hasValue()) {
+        @for (s of systems.value(); track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      }
+    </select>
+  </label>
+
+  <label>Role
+    <input name="roleRequested" required maxlength="100" placeholder="e.g. READ_ONLY"
+           [value]="roleRequested()" (input)="edit('roleRequested', $any($event.target).value)">
+  </label>
+
+  <label>Justification
+    <textarea name="justification" rows="3" required [maxLength]="justificationMax"
+              [value]="justification()" (input)="edit('justification', $any($event.target).value)"></textarea>
+    <span class="hint">{{ justification().length }} / {{ justificationMax }}</span>
+  </label>
+
+  @if (error(); as message) {
+    <div class="error" role="alert">
+      <p>{{ message }}</p>
+      @if (retrySafe()) {
+        <p>Submitting again is safe: it sends the same key, so it can't create a duplicate.</p>
+      }
+    </div>
+  }
+
+  <button type="submit" class="primary" [disabled]="busy() || !complete()">
+    {{ busy() ? 'Submitting…' : retrySafe() ? 'Submit again' : 'Submit request' }}
+  </button>
+
+  <p class="hint">
+    Idempotency-Key <code>{{ key().slice(0, 8) }}…</code> goes with this request.
+    Clicking twice or retrying returns the same request instead of a duplicate.
+  </p>
+</form>
