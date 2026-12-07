@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Any logged-in user, about themselves only.
                         .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
+                        // Names of the target systems only, no data about anyone.
+                        .requestMatchers(HttpMethod.GET, "/api/systems").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/access-requests").hasRole(REQUESTER)
                         .requestMatchers(HttpMethod.POST,
                                 "/api/access-requests/*/approve",

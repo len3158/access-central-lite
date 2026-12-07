@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { RequestForm, Submitted } from './request-form';
 import { AccessRequest, REQUESTS_URL, RequestPage } from './requests.api';
 import { StatusBadge } from './status-badge';
 
@@ -13,7 +14,7 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'app-requests-page',
-  imports: [DatePipe, StatusBadge],
+  imports: [DatePipe, StatusBadge, RequestForm],
   templateUrl: './requests-page.html',
   styleUrl: './requests-page.css',
 })
@@ -23,6 +24,12 @@ export class RequestsPage {
   protected readonly seesEveryone = computed(
     () => this.auth.hasRole('APPROVER') || this.auth.hasRole('AUDITOR'),
   );
+
+  /** Only requesters may create requests (an auditor would get 403), so only they see the form. */
+  protected readonly canRequest = computed(() => this.auth.hasRole('REQUESTER'));
+
+  /** The confirmation shown after a submit. */
+  protected readonly notice = signal<string | null>(null);
 
   protected readonly page = signal(0);
 
@@ -47,6 +54,15 @@ export class RequestsPage {
       default:
         return '';
     }
+  }
+
+  protected onSubmitted({ request, created }: Submitted): void {
+    this.notice.set(
+      created
+        ? `Request #${request.id} submitted. It's waiting for an approver.`
+        : `This request was already submitted as #${request.id}. Nothing new was created.`,
+    );
+    this.requests.reload();
   }
 
   protected previous(): void {

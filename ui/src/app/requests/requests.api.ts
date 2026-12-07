@@ -31,4 +31,14 @@ export interface RequestPage {
   totalElements: number;
 }
 
+/** POST /api/access-requests body. requesterId must be the signed-in user, or the server answers 403. */
+export interface NewRequest {
+  requesterId: string;
+  targetSystem: string;
+  roleRequested: string;
+  justification: string;
+}
+
 export const REQUESTS_URL = '/api/access-requests';
+export const SYSTEMS_URL = '/api/systems';
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';

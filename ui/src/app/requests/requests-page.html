@@ -10,67 +10,104 @@
     </p>
   </div>
 
-  <section class="card" aria-labelledby="list-title">
-    <div class="card-head">
-      <h2 id="list-title">{{ seesEveryone() ? 'Requests' : 'Your requests' }}</h2>
-      @if (requests.hasValue()) {
-        <span class="muted">{{ total() }} {{ total() === 1 ? 'request' : 'requests' }} · oldest first</span>
-      }
+  @if (notice(); as message) {
+    <div class="notice" role="status">
+      <span>{{ message }}</span>
+      <button type="button" class="dismiss" aria-label="Dismiss" (click)="notice.set(null)">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
     </div>
+  }
 
-    @if (requests.error()) {
-      <div class="state error" role="alert">
-        <p>Couldn't load the requests.</p>
-        <button type="button" class="secondary" (click)="requests.reload()">Try again</button>
-      </div>
-    } @else if (requests.isLoading() && !requests.hasValue()) {
-      <p class="state muted" aria-live="polite">Loading…</p>
-    } @else if (rows().length === 0) {
-      <p class="state muted">No requests yet.</p>
-    } @else {
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              @if (seesEveryone()) {
-                <th scope="col">Requester</th>
-              }
-              <th scope="col">System</th>
-              <th scope="col">Role</th>
-              <th scope="col">Status</th>
-              <th scope="col">Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of rows(); track r.id) {
-              <tr>
-                <td class="muted">{{ r.id }}</td>
-                @if (seesEveryone()) {
-                  <td class="strong">{{ r.requesterId }}</td>
-                }
-                <td class="strong">{{ r.targetSystem }}</td>
-                <td>{{ r.roleRequested }}</td>
-                <td>
-                  <app-status-badge [status]="r.status" />
-                  @if (note(r); as n) {
-                    <div class="note">{{ n }}</div>
-                  }
-                </td>
-                <td class="muted">{{ r.createdAt | date: 'MMM d, HH:mm' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      @if (lastPage() > 0) {
-        <div class="pager">
-          <button type="button" class="secondary" (click)="previous()" [disabled]="page() === 0">Previous</button>
-          <span class="muted">Page {{ page() + 1 }} of {{ lastPage() + 1 }}</span>
-          <button type="button" class="secondary" (click)="next()" [disabled]="page() === lastPage()">Next</button>
-        </div>
-      }
+  <div class="columns">
+    @if (canRequest()) {
+      <app-request-form class="form" (submitted)="onSubmitted($event)" />
     }
-  </section>
+
+    <section class="card list" aria-labelledby="list-title">
+      <div class="card-head">
+        <h2 id="list-title">{{ seesEveryone() ? 'Requests' : 'Your requests' }}</h2>
+        @if (requests.hasValue()) {
+          <span class="muted"
+            >{{ total() }} {{ total() === 1 ? 'request' : 'requests' }} · oldest first</span
+          >
+        }
+      </div>
+
+      @if (requests.error()) {
+        <div class="state error" role="alert">
+          <p>Couldn't load the requests.</p>
+          <button type="button" class="secondary" (click)="requests.reload()">Try again</button>
+        </div>
+      } @else if (requests.isLoading() && !requests.hasValue()) {
+        <p class="state muted" aria-live="polite">Loading…</p>
+      } @else if (rows().length === 0) {
+        <p class="state muted">No requests yet.</p>
+      } @else {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                @if (seesEveryone()) {
+                  <th scope="col">Requester</th>
+                }
+                <th scope="col">System</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.id) {
+                <tr>
+                  <td class="muted">{{ r.id }}</td>
+                  @if (seesEveryone()) {
+                    <td class="strong">{{ r.requesterId }}</td>
+                  }
+                  <td class="strong">{{ r.targetSystem }}</td>
+                  <td>{{ r.roleRequested }}</td>
+                  <td>
+                    <app-status-badge [status]="r.status" />
+                    @if (note(r); as n) {
+                      <div class="note">{{ n }}</div>
+                    }
+                  </td>
+                  <td class="muted">{{ r.createdAt | date: 'MMM d, HH:mm' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (lastPage() > 0) {
+          <div class="pager">
+            <button type="button" class="secondary" (click)="previous()" [disabled]="page() === 0">
+              Previous
+            </button>
+            <span class="muted">Page {{ page() + 1 }} of {{ lastPage() + 1 }}</span>
+            <button
+              type="button"
+              class="secondary"
+              (click)="next()"
+              [disabled]="page() === lastPage()"
+            >
+              Next
+            </button>
+          </div>
+        }
+      }
+    </section>
+  </div>
 </main>
