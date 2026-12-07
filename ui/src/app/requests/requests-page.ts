@@ -1,9 +1,19 @@
-import { Component, computed, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { AccessRequest, REQUESTS_URL, RequestPage } from './requests.api';
+import { StatusBadge } from './status-badge';
 
-/** Access requests: your own, or everyone's for approvers and auditors. */
+const PAGE_SIZE = 20;
+
+/**
+ * Access requests, oldest first: your own, or everyone's for approvers and auditors.
+ * The server decides which rows come back; this page only shows them.
+ */
 @Component({
   selector: 'app-requests-page',
+  imports: [DatePipe, StatusBadge],
   templateUrl: './requests-page.html',
   styleUrl: './requests-page.css',
 })
@@ -13,4 +23,37 @@ export class RequestsPage {
   protected readonly seesEveryone = computed(
     () => this.auth.hasRole('APPROVER') || this.auth.hasRole('AUDITOR'),
   );
+
+  protected readonly page = signal(0);
+
+  /** Refetches by itself whenever page() changes. */
+  protected readonly requests = httpResource<RequestPage>(() => ({
+    url: REQUESTS_URL,
+    params: { page: this.page(), size: PAGE_SIZE },
+  }));
+
+  protected readonly rows = computed(() => (this.requests.hasValue() ? this.requests.value().content : []));
+  protected readonly total = computed(() => (this.requests.hasValue() ? this.requests.value().totalElements : 0));
+  protected readonly lastPage = computed(() => Math.max(0, Math.ceil(this.total() / PAGE_SIZE) - 1));
+
+  /** A short line under the badge: who decided, or what is still outstanding. */
+  protected note(r: AccessRequest): string {
+    switch (r.status) {
+      case 'APPROVED':
+      case 'REJECTED':
+        return r.decidedBy ? `by ${r.decidedBy}` : '';
+      case 'REVOKE_PENDING':
+        return 'Waiting for the target system to confirm';
+      default:
+        return '';
+    }
+  }
+
+  protected previous(): void {
+    this.page.update((p) => Math.max(0, p - 1));
+  }
+
+  protected next(): void {
+    this.page.update((p) => Math.min(this.lastPage(), p + 1));
+  }
 }
