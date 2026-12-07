@@ -228,10 +228,32 @@ class RevocationReconciliationTest extends ApiTestSupport {
         long id = approvedRequest();
         revoke("bob", id).andExpect(status().isOk());
 
+        List<String> trailBefore = auditTrail(id);
+
         approve("bob", id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REVOKED"));
 
         assertThat(entitlementsFor(id)).isEqualTo(1);
         assertThat(entitlement(id).get("STATUS")).isEqualTo("REVOKED");
+        assertThat(auditTrail(id)).as("a no-op leaves no trace").isEqualTo(trailBefore);
+    }
+
+    @Test
+    void lateDuplicateApprovalWhileRevokeIsPendingDoesNotCancelTheRevoke() throws Exception {
+        long id = approvedRequest();
+        downstream.setFailing(true);
+        revoke("bob", id).andExpect(status().isAccepted());
+        List<String> trailBefore = auditTrail(id);
+
+        approve("bob", id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REVOKE_PENDING"));
+
+        assertThat(entitlementsFor(id)).isEqualTo(1);
+        assertThat(entitlement(id).get("STATUS")).as("not flipped back to ACTIVE").isEqualTo("REVOKE_PENDING");
+        assertThat(auditTrail(id)).as("a no-op leaves no trace").isEqualTo(trailBefore);
+
+        downstream.setFailing(false);
+        clock.advance(Duration.ofSeconds(3));
+        revocations.retryDue();
+        assertThat(requestStatus(id)).as("the revoke still completes").isEqualTo("REVOKED");
     }
 
     @Test

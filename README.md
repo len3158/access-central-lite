@@ -15,7 +15,7 @@ Built on **Java 21 · Spring Boot 4.2 · Spring Security 7 · Hibernate 7 · Fly
 Requires **Java 21**. Maven is included through the wrapper (`./mvnw`).
 
 ```bash
-./mvnw test              # 56 tests; every business rule below is proven here
+./mvnw test              # 57 tests; every business rule below is proven here
 ./mvnw spring-boot:run   # http://127.0.0.1:8080
 ```
 
@@ -206,7 +206,7 @@ There are two kinds of access to cut off:
 
 ## Tests
 
-`./mvnw test` runs **56 tests**. They use real HTTP Basic logins against the seeded users and can check what is stored.
+`./mvnw test` runs **57 tests**. They use real HTTP Basic logins against the seeded users and can check what is stored.
 
 | Test class | Proves |
 |---|---|
