@@ -1,12 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 import { RequestStatus } from './requests.api';
 
+/** A Record over the enum: adding a status without a label is a compile error. */
 const LABELS: Record<RequestStatus, string> = {
-  PENDING: 'Pending',
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-  REVOKE_PENDING: 'Revoke pending',
-  REVOKED: 'Revoked',
+  [RequestStatus.Pending]: 'Pending',
+  [RequestStatus.Approved]: 'Approved',
+  [RequestStatus.Rejected]: 'Rejected',
+  [RequestStatus.RevokePending]: 'Revoke pending',
+  [RequestStatus.Revoked]: 'Revoked',
 };
 
 /** A request's status as a coloured pill. Colours also differ in lightness, not only hue. */

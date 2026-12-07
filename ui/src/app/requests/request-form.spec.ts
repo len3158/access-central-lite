@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
+import { Role } from '../auth/role';
 import { RequestForm, Submitted } from './request-form';
-import { AccessRequest } from './requests.api';
+import { AccessRequest, RequestStatus } from './requests.api';
 
 const SAVED: AccessRequest = {
   id: 14,
@@ -11,7 +12,7 @@ const SAVED: AccessRequest = {
   targetSystem: 'trade-reporting',
   roleRequested: 'READ_ONLY',
   justification: 'year-end reports',
-  status: 'PENDING',
+  status: RequestStatus.Pending,
   createdAt: '2026-12-07T10:00:00Z',
   decidedBy: null,
   decidedAt: null,
@@ -30,7 +31,7 @@ describe('RequestForm', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { user: () => ({ username: 'alice', roles: ['REQUESTER'] }) } },
+        { provide: AuthService, useValue: { user: () => ({ username: 'alice', roles: [Role.Requester] }) } },
       ],
     }).compileComponents();
     backend = TestBed.inject(HttpTestingController);

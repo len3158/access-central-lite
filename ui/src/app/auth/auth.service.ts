@@ -1,11 +1,12 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { Role } from './role';
 
 /** The answer of GET /api/me. */
 export interface Me {
   username: string;
-  roles: string[];
+  roles: Role[];
 }
 
 /**
@@ -28,9 +29,12 @@ export class AuthService {
     return this.authHeader();
   }
 
-  hasRole(role: string): boolean {
+  hasRole(role: Role): boolean {
     return this.me()?.roles.includes(role) ?? false;
   }
+
+  /** Approvers and auditors get everyone's requests from the API; anyone else only their own. */
+  readonly seesEveryone = computed(() => this.hasRole(Role.Approver) || this.hasRole(Role.Auditor));
 
   /**
    * Checks the credentials with GET /api/me and keeps them only if the server accepts them.

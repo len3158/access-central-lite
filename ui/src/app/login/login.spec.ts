@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { Role } from '../auth/role';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -39,7 +40,7 @@ describe('Login', () => {
   });
 
   it('signs in and goes to the home page', async () => {
-    login.mockResolvedValue({ username: 'alice', roles: ['REQUESTER'] });
+    login.mockResolvedValue({ username: 'alice', roles: [Role.Requester] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const { fixture } = await render();
 

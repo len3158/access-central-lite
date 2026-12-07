@@ -21,13 +21,8 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  /** Approvers and auditors get everyone's requests from the API; anyone else only their own. */
-  protected readonly seesEveryone = computed(
-    () => this.auth.hasRole('APPROVER') || this.auth.hasRole('AUDITOR'),
-  );
-
   protected readonly nav = computed<NavItem[]>(() => [
-    { path: '/requests', label: this.seesEveryone() ? 'All requests' : 'My requests' },
+    { path: '/requests', label: this.auth.seesEveryone() ? 'All requests' : 'My requests' },
   ]);
 
   protected readonly roles = computed(() => this.auth.user()?.roles.join(' · ') ?? '');

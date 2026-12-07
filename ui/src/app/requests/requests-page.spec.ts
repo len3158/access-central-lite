@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
-import { AccessRequest, RequestPage } from './requests.api';
+import { Role } from '../auth/role';
+import { AccessRequest, RequestPage, RequestStatus } from './requests.api';
 import { RequestsPage } from './requests-page';
 
 function request(id: number, overrides: Partial<AccessRequest> = {}): AccessRequest {
@@ -12,7 +13,7 @@ function request(id: number, overrides: Partial<AccessRequest> = {}): AccessRequ
     targetSystem: 'payroll-db',
     roleRequested: 'read-only',
     justification: 'month end',
-    status: 'PENDING',
+    status: RequestStatus.Pending,
     createdAt: '2026-12-02T10:05:33Z',
     decidedBy: null,
     decidedAt: null,
@@ -29,13 +30,19 @@ describe('RequestsPage', () => {
   let backend: HttpTestingController;
   let fixture: ComponentFixture<RequestsPage>;
 
-  async function render(roles: string[]) {
+  async function render(roles: Role[]) {
     await TestBed.configureTestingModule({
       imports: [RequestsPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { hasRole: (r: string) => roles.includes(r) } },
+        {
+          provide: AuthService,
+          useValue: {
+            hasRole: (r: Role) => roles.includes(r),
+            seesEveryone: () => roles.includes(Role.Approver) || roles.includes(Role.Auditor),
+          },
+        },
       ],
     }).compileComponents();
     backend = TestBed.inject(HttpTestingController);
@@ -62,8 +69,8 @@ describe('RequestsPage', () => {
     [...el.querySelectorAll('tbody tr')[row].querySelectorAll('td')].map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
 
   it('shows a requester their requests, without a requester column', async () => {
-    const el = await render(['REQUESTER']);
-    await answer(page([request(12, { status: 'APPROVED', decidedBy: 'bob' }), request(14)]));
+    const el = await render([Role.Requester]);
+    await answer(page([request(12, { status: RequestStatus.Approved, decidedBy: 'bob' }), request(14)]));
 
     expect(el.querySelector('h1')!.textContent).toBe('My requests');
     expect(headers(el)).toEqual(['#', 'System', 'Role', 'Status', 'Created']);
@@ -76,7 +83,7 @@ describe('RequestsPage', () => {
   });
 
   it('adds the requester column for approvers and auditors', async () => {
-    const el = await render(['AUDITOR']);
+    const el = await render([Role.Auditor]);
     await answer(page([request(12, { requesterId: 'alice' })]));
 
     expect(el.querySelector('h1')!.textContent).toBe('All requests');
@@ -85,15 +92,15 @@ describe('RequestsPage', () => {
   });
 
   it('explains a pending revocation', async () => {
-    const el = await render(['REQUESTER']);
-    await answer(page([request(7, { status: 'REVOKE_PENDING' })]));
+    const el = await render([Role.Requester]);
+    await answer(page([request(7, { status: RequestStatus.RevokePending })]));
 
     expect(cells(el, 0)[3]).toContain('Revoke pending');
     expect(cells(el, 0)[3]).toContain('Waiting for the target system to confirm');
   });
 
   it('says so when there are no requests', async () => {
-    const el = await render(['REQUESTER']);
+    const el = await render([Role.Requester]);
     await answer(page([]));
 
     expect(el.querySelector('table')).toBeNull();
@@ -101,7 +108,7 @@ describe('RequestsPage', () => {
   });
 
   it('offers a retry when loading fails', async () => {
-    const el = await render(['REQUESTER']);
+    const el = await render([Role.Requester]);
     backend.expectOne((r) => r.url === '/api/access-requests').flush(null, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 
@@ -113,19 +120,19 @@ describe('RequestsPage', () => {
   });
 
   it('shows the request form to requesters only', async () => {
-    const el = await render(['REQUESTER']);
+    const el = await render([Role.Requester]);
     await answer(page([]));
     expect(el.querySelector('app-request-form')).not.toBeNull();
   });
 
   it('hides the request form from an auditor, who may not create requests', async () => {
-    const el = await render(['AUDITOR']);
+    const el = await render([Role.Auditor]);
     await answer(page([]));
     expect(el.querySelector('app-request-form')).toBeNull();
   });
 
   it('pages through more than 20 requests', async () => {
-    const el = await render(['APPROVER']);
+    const el = await render([Role.Approver]);
     await answer(page([request(1)], 45));
 
     expect(el.querySelector('.pager')!.textContent).toContain('Page 1 of 3');

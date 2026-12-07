@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { authGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
+import { Role } from './role';
 
 const BOB = 'Basic ' + btoa('bob:demo-password');
 
@@ -46,8 +47,8 @@ describe('auth', () => {
 
       expect(auth.signedIn()).toBe(true);
       expect(auth.user()?.username).toBe('bob');
-      expect(auth.hasRole('APPROVER')).toBe(true);
-      expect(auth.hasRole('AUDITOR')).toBe(false);
+      expect(auth.hasRole(Role.Approver)).toBe(true);
+      expect(auth.hasRole(Role.Auditor)).toBe(false);
       expect(auth.authorization()).toBe(BOB);
     });
 

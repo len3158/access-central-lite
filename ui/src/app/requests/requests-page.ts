@@ -2,8 +2,9 @@ import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { Role } from '../auth/role';
 import { RequestForm, Submitted } from './request-form';
-import { AccessRequest, REQUESTS_URL, RequestPage } from './requests.api';
+import { AccessRequest, REQUESTS_URL, RequestPage, RequestStatus } from './requests.api';
 import { StatusBadge } from './status-badge';
 
 const PAGE_SIZE = 20;
@@ -21,12 +22,10 @@ const PAGE_SIZE = 20;
 export class RequestsPage {
   private readonly auth = inject(AuthService);
 
-  protected readonly seesEveryone = computed(
-    () => this.auth.hasRole('APPROVER') || this.auth.hasRole('AUDITOR'),
-  );
+  protected readonly seesEveryone = this.auth.seesEveryone;
 
   /** Only requesters may create requests (an auditor would get 403), so only they see the form. */
-  protected readonly canRequest = computed(() => this.auth.hasRole('REQUESTER'));
+  protected readonly canRequest = computed(() => this.auth.hasRole(Role.Requester));
 
   /** The confirmation shown after a submit. */
   protected readonly notice = signal<string | null>(null);
@@ -46,10 +45,10 @@ export class RequestsPage {
   /** A short line under the badge: who decided, or what is still outstanding. */
   protected note(r: AccessRequest): string {
     switch (r.status) {
-      case 'APPROVED':
-      case 'REJECTED':
+      case RequestStatus.Approved:
+      case RequestStatus.Rejected:
         return r.decidedBy ? `by ${r.decidedBy}` : '';
-      case 'REVOKE_PENDING':
+      case RequestStatus.RevokePending:
         return 'Waiting for the target system to confirm';
       default:
         return '';

@@ -1,8 +1,20 @@
 /** Shapes returned by /api/access-requests, mirroring AccessRequestController's records. */
 
-export type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKE_PENDING' | 'REVOKED';
+/** Mirrors com.lenny.accesscentral.access.AccessRequestStatus. */
+export enum RequestStatus {
+  Pending = 'PENDING',
+  Approved = 'APPROVED',
+  Rejected = 'REJECTED',
+  RevokePending = 'REVOKE_PENDING',
+  Revoked = 'REVOKED',
+}
 
-export type EntitlementStatus = 'ACTIVE' | 'REVOKE_PENDING' | 'REVOKED';
+/** Mirrors com.lenny.accesscentral.entitlement.EntitlementStatus. */
+export enum EntitlementStatus {
+  Active = 'ACTIVE',
+  RevokePending = 'REVOKE_PENDING',
+  Revoked = 'REVOKED',
+}
 
 export interface Entitlement {
   id: number;

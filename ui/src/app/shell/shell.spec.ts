@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService, Me } from '../auth/auth.service';
+import { Role } from '../auth/role';
 import { Shell } from './shell';
 
 describe('Shell', () => {
@@ -10,7 +11,8 @@ describe('Shell', () => {
   const fakeAuth = {
     user,
     logout,
-    hasRole: (role: string) => user()?.roles.includes(role) ?? false,
+    hasRole: (role: Role) => user()?.roles.includes(role) ?? false,
+    seesEveryone: () => !!user()?.roles.some((r) => r === Role.Approver || r === Role.Auditor),
   };
 
   async function render(me: Me) {
@@ -27,7 +29,7 @@ describe('Shell', () => {
   const navLabels = (el: HTMLElement) => [...el.querySelectorAll('nav a')].map((a) => a.textContent!.trim());
 
   it('a requester sees only their own requests', async () => {
-    const el = await render({ username: 'alice', roles: ['REQUESTER'] });
+    const el = await render({ username: 'alice', roles: [Role.Requester] });
 
     expect(navLabels(el)).toEqual(['My requests']);
     expect(el.querySelector('.name')!.textContent).toBe('alice');
@@ -35,13 +37,13 @@ describe('Shell', () => {
   });
 
   it('approvers and auditors see all requests', async () => {
-    expect(navLabels(await render({ username: 'bob', roles: ['APPROVER', 'REQUESTER'] }))).toEqual(['All requests']);
+    expect(navLabels(await render({ username: 'bob', roles: [Role.Approver, Role.Requester] }))).toEqual(['All requests']);
     TestBed.resetTestingModule();
-    expect(navLabels(await render({ username: 'carol', roles: ['AUDITOR'] }))).toEqual(['All requests']);
+    expect(navLabels(await render({ username: 'carol', roles: [Role.Auditor] }))).toEqual(['All requests']);
   });
 
   it('sign out forgets the user and goes to /login', async () => {
-    const el = await render({ username: 'alice', roles: ['REQUESTER'] });
+    const el = await render({ username: 'alice', roles: [Role.Requester] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     el.querySelector<HTMLButtonElement>('.who button')!.click();
