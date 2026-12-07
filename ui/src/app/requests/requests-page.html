@@ -1,0 +1,12 @@
+<main class="page">
+  <div>
+    <h1>{{ seesEveryone() ? 'All requests' : 'My requests' }}</h1>
+    <p class="lead">
+      @if (seesEveryone()) {
+        Every access request, oldest first.
+      } @else {
+        Ask for access to a system, follow its status, and give it back when you are done.
+      }
+    </p>
+  </div>
+</main>
