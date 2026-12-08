@@ -1,8 +1,10 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG, endpoints } from '../app-config';
 import { AuthService } from '../auth/auth.service';
 import { AccessRequest, RequestPage, RequestStatus } from '../requests/requests.api';
+import { Notice, NoticeBanner } from '../shared/notice-banner';
 import { Pager } from '../shared/pager';
 import { waitingFor } from '../shared/waiting-for';
 
@@ -13,17 +15,22 @@ import { waitingFor } from '../shared/waiting-for';
  */
 @Component({
   selector: 'app-approvals-page',
-  imports: [Pager],
+  imports: [Pager, NoticeBanner],
   templateUrl: './approvals-page.html',
   styleUrl: './approvals-page.css',
 })
 export class ApprovalsPage {
   private readonly auth = inject(AuthService);
+  private readonly http = inject(HttpClient);
   private readonly config = inject(APP_CONFIG).requests;
   private readonly api = endpoints(inject(APP_CONFIG));
 
   protected readonly page = signal(0);
   protected readonly pageSize = this.config.pageSize;
+
+  protected readonly notice = signal<Notice | null>(null);
+  /** The row whose decision call is in flight: its buttons are disabled meanwhile. */
+  protected readonly deciding = signal<number | null>(null);
 
   protected readonly queue = httpResource<RequestPage>(() => ({
     url: this.api.accessRequests,
@@ -39,5 +46,35 @@ export class ApprovalsPage {
 
   protected waiting(r: AccessRequest): string {
     return waitingFor(r.createdAt);
+  }
+
+  /**
+   * 200 also comes back for a request someone else already approved (a duplicate is not an error),
+   * so the answer's decidedBy says who actually decided it.
+   * 403 (your own request: separation of duties) and 409 (already rejected) show the server's reason.
+   */
+  protected async approve(r: AccessRequest): Promise<void> {
+    this.deciding.set(r.id);
+    try {
+      const result = await firstValueFrom(this.http.post<AccessRequest>(this.api.approve(r.id), null));
+      const me = this.auth.user()?.username;
+      this.notice.set(
+        result.decidedBy === me
+          ? {
+              tone: 'success',
+              text: `Approved #${r.id}: ${r.requesterId} now has ${r.roleRequested} on ${r.targetSystem}.`,
+            }
+          : { tone: 'success', text: `#${r.id} was already approved by ${result.decidedBy}. Nothing changed.` },
+      );
+    } catch (err) {
+      this.notice.set({ tone: 'error', text: this.refusal(err, `Couldn't approve #${r.id}. Try again.`) });
+    } finally {
+      this.deciding.set(null);
+      this.queue.reload();
+    }
+  }
+
+  private refusal(err: unknown, fallback: string): string {
+    return (err instanceof HttpErrorResponse ? err.error?.detail : undefined) ?? fallback;
   }
 }

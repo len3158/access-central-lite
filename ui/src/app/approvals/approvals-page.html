@@ -4,6 +4,10 @@
     <p class="lead">Pending requests from everyone, oldest first. Approving grants the access straight away.</p>
   </div>
 
+  @if (notice(); as n) {
+    <app-notice-banner [notice]="n" (dismiss)="notice.set(null)" />
+  }
+
   <section class="card" aria-labelledby="queue-title">
     <div class="card-head">
       <h2 id="queue-title">Waiting for a decision</h2>
@@ -31,6 +35,7 @@
               <th scope="col">System · role</th>
               <th scope="col">Justification</th>
               <th scope="col">Waiting</th>
+              <th scope="col" class="actions">Decision</th>
             </tr>
           </thead>
           <tbody>
@@ -46,6 +51,17 @@
                 <td class="nowrap"><span class="strong">{{ r.targetSystem }}</span> · {{ r.roleRequested }}</td>
                 <td class="why">{{ r.justification }}</td>
                 <td class="muted nowrap">{{ waiting(r) }}</td>
+                <td class="actions">
+                  <button
+                    type="button"
+                    class="approve"
+                    [disabled]="deciding() === r.id"
+                    [attr.aria-label]="'Approve request ' + r.id + ' from ' + r.requesterId"
+                    (click)="approve(r)"
+                  >
+                    {{ deciding() === r.id ? 'Approving…' : 'Approve' }}
+                  </button>
+                </td>
               </tr>
             }
           </tbody>

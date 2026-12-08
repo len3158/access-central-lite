@@ -44,6 +44,8 @@ export function endpoints(config: AppConfig) {
     me: `${api}/me`,
     systems: `${api}/systems`,
     accessRequests: `${api}/access-requests`,
+    approve: (id: number) => `${api}/access-requests/${id}/approve`,
+    reject: (id: number) => `${api}/access-requests/${id}/reject`,
     revoke: (id: number) => `${api}/access-requests/${id}/revoke`,
   };
 }
