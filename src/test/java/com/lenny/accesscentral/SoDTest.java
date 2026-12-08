@@ -1,6 +1,7 @@
 package com.lenny.accesscentral;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,8 @@ class SoDTest extends ApiTestSupport {
     void bobCannotApproveHisOwnRequestAndNothingIsWritten(CapturedOutput output) throws Exception {
         long id = createRequest("bob", "payments-ledger", "ADMIN");
 
-        approve("bob", id).andExpect(status().isForbidden());
+        approve("bob", id).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Separation of duties: you cannot approve your own request"));
 
         assertThat(requestStatus(id)).isEqualTo("PENDING");
         assertThat(entitlementsFor(id)).isZero();
@@ -33,7 +35,8 @@ class SoDTest extends ApiTestSupport {
     void bobCannotRejectHisOwnRequestEither(CapturedOutput output) throws Exception {
         long id = createRequest("bob", "payments-ledger", "ADMIN");
 
-        reject("bob", id, "changed my mind").andExpect(status().isForbidden());
+        reject("bob", id, "changed my mind").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Separation of duties: you cannot reject your own request"));
 
         assertThat(requestStatus(id)).isEqualTo("PENDING");
         assertThat(auditTrail(id)).containsExactly("REQUEST_CREATED");

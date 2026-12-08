@@ -267,7 +267,7 @@ public class AccessRequestService {
         if (request.getRequesterId().equals(approverId)) {
             SECURITY_EVENTS.warn("SoD violation attempt: {} tried to {} their own access request {}",
                     approverId, decision, request.getId());
-            throw new ResponseStatusException(FORBIDDEN, "Separation of duties: you cannot decide your own request");
+            throw new ResponseStatusException(FORBIDDEN, "Separation of duties: you cannot " + decision + " your own request");
         }
     }
 
