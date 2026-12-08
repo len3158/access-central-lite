@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,6 +34,12 @@ public class DownstreamDemoController {
 
     public DownstreamDemoController(FailingDownstreamAdapter adapter) {
         this.adapter = adapter;
+    }
+
+    /** The switch's current position, so a UI can show it. 404 like the POST when the demo is disabled. */
+    @GetMapping("/api/admin/downstream/fail-toggle")
+    public Map<String, Boolean> current() {
+        return Map.of("fail", adapter.isFailing());
     }
 
     @PostMapping("/api/admin/downstream/fail-toggle")

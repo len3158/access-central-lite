@@ -19,6 +19,10 @@ public class FailingDownstreamAdapter implements DownstreamAdapter {
         failing.set(fail);
     }
 
+    public boolean isFailing() {
+        return failing.get();
+    }
+
     @Override
     public void revoke(String userId, String targetSystem, String role) {
         if (failing.get()) {
