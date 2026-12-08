@@ -3,7 +3,7 @@
     "type": "about:blank",
     "title": "Forbidden",
     "status": 403,
-    "detail": "Separation of duties: you cannot decide your own request"
+    "detail": "Separation of duties: you cannot approve your own request"
   },
   "alreadyApproved": {
     "type": "about:blank",

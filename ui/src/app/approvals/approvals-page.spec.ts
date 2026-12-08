@@ -143,9 +143,7 @@ describe('ApprovalsPage', () => {
 
       const notice = el.querySelector('.notice.error')!;
       expect(notice.getAttribute('role')).toBe('alert');
-      expect(notice.textContent).toContain(
-        'Separation of duties: you cannot decide your own request',
-      );
+      expect(notice.textContent).toContain(problem('separationOfDuties').detail);
       expect(approveButton(0).disabled).toBe(false);
     });
   });
