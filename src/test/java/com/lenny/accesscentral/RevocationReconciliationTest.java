@@ -303,4 +303,23 @@ class RevocationReconciliationTest extends ApiTestSupport {
         long id = approvedRequest();
         revoke("bob", id).andExpect(status().isAccepted());
     }
+
+    @Test
+    void demoSwitchReportsItsPositionToApproversOnly() throws Exception {
+        mvc.perform(get("/api/admin/downstream/fail-toggle").with(httpBasic("alice", PASSWORD)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"fail\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fail").value(true));
+
+        mvc.perform(post("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"fail\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD)))
+                .andExpect(jsonPath("$.fail").value(false));
+    }
 }
