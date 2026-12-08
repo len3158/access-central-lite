@@ -24,10 +24,14 @@
         <div class="tile-label">Escalated: a person must act</div>
         <div class="tile-value">{{ escalated() }}</div>
       </div>
-      @if (canUseDemoSwitch) {
+      @if (isApprover) {
         <app-demo-switch (changed)="pending.reload()" />
       }
     </div>
+  }
+
+  @if (notice(); as n) {
+    <app-notice-banner [notice]="n" (dismiss)="notice.set(null)" />
   }
 
   <section class="card" aria-labelledby="pending-title">
@@ -57,6 +61,9 @@
               <th scope="col">Next attempt</th>
               <th scope="col">Last error</th>
               <th scope="col">State</th>
+              @if (isApprover) {
+                <th scope="col" class="actions">Action</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -83,6 +90,21 @@
                     <div class="note">since {{ r.escalatedAt | date: 'HH:mm' }}</div>
                   }
                 </td>
+                @if (isApprover) {
+                  <td class="actions">
+                    @if (r.canRetry) {
+                      <button
+                        type="button"
+                        class="secondary nowrap"
+                        [disabled]="retryingNow() === r.requestId"
+                        [attr.aria-label]="'Retry revoking request ' + r.requestId + ' now'"
+                        (click)="retryNow(r)"
+                      >
+                        {{ retryingNow() === r.requestId ? 'Retrying…' : 'Retry now' }}
+                      </button>
+                    }
+                  </td>
+                }
               </tr>
             }
           </tbody>
