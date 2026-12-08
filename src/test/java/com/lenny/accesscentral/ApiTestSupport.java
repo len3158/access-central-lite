@@ -2,6 +2,7 @@ package com.lenny.accesscentral;
 
 import static com.lenny.accesscentral.access.AccessRequestController.IDEMPOTENCY_KEY_HEADER;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +57,19 @@ abstract class ApiTestSupport {
                 .with(httpBasic(user, PASSWORD))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reason\":\"%s\"}".formatted(reason)));
+    }
+
+    static final String DEMO_SWITCH = "/api/admin/downstream/fail-toggle";
+
+    /** Flips the demo switch that makes the simulated downstream system fail (or work again). */
+    ResultActions setDownstreamFailing(String user, boolean fail) throws Exception {
+        return mvc.perform(post(DEMO_SWITCH).with(httpBasic(user, PASSWORD))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fail\":%s}".formatted(fail)));
+    }
+
+    ResultActions readDownstreamSwitch(String user) throws Exception {
+        return mvc.perform(get(DEMO_SWITCH).with(httpBasic(user, PASSWORD)));
     }
 
     ResultActions revoke(String user, long requestId) throws Exception {
