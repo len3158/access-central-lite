@@ -17,6 +17,10 @@ export interface AppConfig {
     /** How often the list refreshes while a revocation waits for the target system in (ms) */
     pendingRefreshRate: number;
   };
+  audit: {
+    /** Entries per page of the audit log. The server caps it at 200. */
+    pageSize: number;
+  };
   revocations: {
     /** How often the pending-revocations screen refreshes while it is open (in ms).*/
     refreshRate: number;
@@ -57,5 +61,6 @@ export function endpoints(config: AppConfig) {
     revoke: (id: number) => `${api}/access-requests/${id}/revoke`,
     pendingRevocations: `${api}/reconciliation/pending`,
     downstreamSwitch: `${api}/admin/downstream/fail-toggle`,
+    auditLog: `${api}/audit-log`,
   };
 }

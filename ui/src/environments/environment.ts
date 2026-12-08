@@ -9,6 +9,9 @@ export const environment: AppConfig = {
     pageSize: 20,
     pendingRefreshRate: 5000,
   },
+  audit: {
+    pageSize: 50,
+  },
   revocations: {
     refreshRate: 5000,
   },

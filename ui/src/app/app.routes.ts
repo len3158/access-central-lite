@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ApprovalsPage } from './approvals/approvals-page';
+import { AuditPage } from './audit/audit-page';
 import { authGuard } from './auth/auth.guard';
 import { Role } from './auth/role';
 import { roleGuard } from './auth/role.guard';
@@ -28,6 +29,12 @@ export const routes: Routes = [
         component: RevocationsPage,
         canActivate: [roleGuard(Role.Approver, Role.Auditor)],
         title: 'Pending revocations · Access Central',
+      },
+      {
+        path: 'audit',
+        component: AuditPage,
+        canActivate: [roleGuard(Role.Auditor)],
+        title: 'Audit log · Access Central',
       },
     ],
   },
