@@ -119,4 +119,82 @@ describe('RevocationsPage', () => {
     expect(el.querySelector('app-demo-switch')).toBeNull();
     backend.expectNone('/api/admin/downstream/fail-toggle');
   });
+
+  describe('retry now', () => {
+    /** Signs in as bob and answers both calls: the list, then the demo switch's position. */
+    async function renderAsApprover(list: PendingRevocation[]) {
+      await render(environment, 'bob');
+      backend.expectOne('/api/reconciliation/pending').flush(list);
+      await new Promise((r) => setTimeout(r));
+      TestBed.tick();
+      backend.expectOne('/api/admin/downstream/fail-toggle').flush(downstreamSwitch('working'));
+      await fixture.whenStable();
+    }
+
+    const retryButton = (row: number) =>
+      el.querySelectorAll('tbody tr')[row].querySelector<HTMLButtonElement>('td.actions button');
+
+    async function clickRetry(row: number) {
+      retryButton(row)!.click();
+      // Not whenStable(): it would wait for the POST this test is about to answer.
+      TestBed.tick();
+      return backend.expectOne((r) => r.method === 'POST' && r.url.endsWith('/revoke'));
+    }
+
+    async function settle() {
+      await new Promise((r) => setTimeout(r));
+      TestBed.tick();
+    }
+
+    it('is offered only where no automatic retry is scheduled', async () => {
+      await renderAsApprover([
+        retrying,
+        pendingRevocation('awaitingEscalation', { requestId: 9 }),
+        escalated,
+      ]);
+
+      expect(retryButton(0)).toBeNull();
+      expect(retryButton(1)!.textContent!.trim()).toBe('Retry now');
+      expect(retryButton(2)!.textContent!.trim()).toBe('Retry now');
+    });
+
+    it('is not offered to an auditor', async () => {
+      await render(environment, 'carol');
+      await answer([escalated]);
+
+      expect(el.querySelector('td.actions')).toBeNull();
+      expect([...el.querySelectorAll('th')].map((th) => th.textContent!.trim())).not.toContain(
+        'Action',
+      );
+    });
+
+    it('reports a confirmed revocation (200) and refreshes the list', async () => {
+      await renderAsApprover([escalated]);
+
+      const req = await clickRetry(0);
+      expect(req.request.url).toBe(`/api/access-requests/${escalated.requestId}/revoke`);
+      expect(retryButton(0)!.disabled).toBe(true);
+      req.flush(null, { status: 200, statusText: 'OK' });
+      await settle();
+      await answer([]);
+
+      expect(el.querySelector('.notice.success')!.textContent).toContain(
+        `${escalated.targetSystem} confirmed: ${escalated.userId} no longer has ${escalated.role}`,
+      );
+    });
+
+    it('says plainly when the target system still did not confirm (202)', async () => {
+      await renderAsApprover([escalated]);
+
+      (await clickRetry(0)).flush(null, { status: 202, statusText: 'Accepted' });
+      await settle();
+      await answer([escalated]);
+
+      const notice = el.querySelector('.notice.error')!;
+      expect(notice.getAttribute('role')).toBe('alert');
+      expect(notice.textContent).toContain(`${escalated.targetSystem} still didn't confirm`);
+      expect(notice.textContent).toContain(`${escalated.userId} may still have ${escalated.role}`);
+      expect(retryButton(0)!.disabled).toBe(false);
+    });
+  });
 });
