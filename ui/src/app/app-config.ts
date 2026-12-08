@@ -17,10 +17,14 @@ export interface AppConfig {
     /** How often the list refreshes while a revocation waits for the target system. */
     pendingRefreshMs: number;
   };
-  /** Field limits. They must match the server's validation (AccessRequestService.NewAccessRequest). */
+  /**
+   * Field limits. They must match the server's validation:
+   * AccessRequestService.NewAccessRequest and AccessRequestController.Rejection.
+   */
   limits: {
     roleMax: number;
     justificationMax: number;
+    rejectReasonMax: number;
   };
   /**
    * Login shortcuts for the seeded demo users, or null to show none.
