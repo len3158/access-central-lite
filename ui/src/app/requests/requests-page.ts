@@ -5,15 +5,11 @@ import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG, endpoints } from '../app-config';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../auth/role';
+import { Notice, NoticeBanner } from '../shared/notice-banner';
+import { Pager } from '../shared/pager';
 import { RequestForm, Submitted } from './request-form';
 import { AccessRequest, RequestPage, RequestStatus } from './requests.api';
 import { StatusBadge } from './status-badge';
-
-/** The banner above the list. The tone picks its colour. */
-export interface Notice {
-  tone: 'success' | 'pending' | 'error';
-  text: string;
-}
 
 /**
  * Access requests, oldest first: your own, or everyone's for approvers and auditors.
@@ -21,7 +17,7 @@ export interface Notice {
  */
 @Component({
   selector: 'app-requests-page',
-  imports: [DatePipe, StatusBadge, RequestForm],
+  imports: [DatePipe, StatusBadge, RequestForm, NoticeBanner, Pager],
   templateUrl: './requests-page.html',
   styleUrl: './requests-page.css',
 })
@@ -46,6 +42,7 @@ export class RequestsPage {
   protected readonly revoking = signal<number | null>(null);
 
   protected readonly page = signal(0);
+  protected readonly pageSize = this.config.pageSize;
 
   /** Refetches by itself whenever page() changes. */
   protected readonly requests = httpResource<RequestPage>(() => ({
@@ -55,7 +52,6 @@ export class RequestsPage {
 
   protected readonly rows = computed(() => (this.requests.hasValue() ? this.requests.value().content : []));
   protected readonly total = computed(() => (this.requests.hasValue() ? this.requests.value().totalElements : 0));
-  protected readonly lastPage = computed(() => Math.max(0, Math.ceil(this.total() / this.config.pageSize) - 1));
 
   private readonly hasPendingRevocation = computed(() =>
     this.rows().some((r) => r.status === RequestStatus.RevokePending),
@@ -134,13 +130,5 @@ export class RequestsPage {
       this.revoking.set(null);
       this.requests.reload();
     }
-  }
-
-  protected previous(): void {
-    this.page.update((p) => Math.max(0, p - 1));
-  }
-
-  protected next(): void {
-    this.page.update((p) => Math.min(this.lastPage(), p + 1));
   }
 }

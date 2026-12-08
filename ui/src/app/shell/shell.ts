@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { Role } from '../auth/role';
 
 interface NavItem {
   path: string;
@@ -21,9 +22,13 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected readonly nav = computed<NavItem[]>(() => [
-    { path: '/requests', label: this.auth.seesEveryone() ? 'All requests' : 'My requests' },
-  ]);
+  protected readonly nav = computed<NavItem[]>(() => {
+    const items: NavItem[] = [{ path: '/requests', label: this.auth.seesEveryone() ? 'All requests' : 'My requests' }];
+    if (this.auth.hasRole(Role.Approver)) {
+      items.push({ path: '/approvals', label: 'Approval queue' });
+    }
+    return items;
+  });
 
   protected readonly roles = computed(() => this.auth.user()?.roles.join(' · ') ?? '');
 
