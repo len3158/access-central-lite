@@ -236,6 +236,7 @@ There are two kinds of access to cut off:
 - **There's no "revoke everything" for a leaver.** Today, someone leaving means disabling the user and revoking each entitlement. A bulk endpoint is a natural extension.
 - **Reading the audit log in itself isn't audited.** In production, who looked at what would be logged too. Sessions would be limited in time.
 - **A single instance.** Scheduled jobs always assume one app instance. Running several instances would need a shared scheduler lock, such as a distributed lock like ShedLock. The claim lease already stops two workers from calling the same downstream instance for the same entitlement.
+- **No CI/CD pipeline.** I didn't set up a GitHub CI/CD pipeline. In a production environment, I would have followed the code of conduct of running a feature branch off of `main` and opening a PR back to `main` with full CI support. For the scope of this little demo, it's not necessary.
 
 ---
 
