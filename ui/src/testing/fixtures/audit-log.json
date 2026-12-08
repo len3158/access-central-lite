@@ -1,0 +1,38 @@
+{
+  "requestCreated": {
+    "id": 1,
+    "actorId": "alice",
+    "action": "REQUEST_CREATED",
+    "entityType": "ACCESS_REQUEST",
+    "entityId": 14,
+    "details": "READ_ONLY on trade-reporting: Year-end reporting for the desk",
+    "timestamp": "2026-12-07T09:58:10Z"
+  },
+  "approved": {
+    "id": 2,
+    "actorId": "bob",
+    "action": "APPROVED",
+    "entityType": "ACCESS_REQUEST",
+    "entityId": 14,
+    "details": "Approved request from alice: Year-end reporting for the desk",
+    "timestamp": "2026-12-07T10:05:33Z"
+  },
+  "revokeFailed": {
+    "id": 3,
+    "actorId": "system:retry-scheduler",
+    "action": "REVOKE_FAILED",
+    "entityType": "ENTITLEMENT",
+    "entityId": 4,
+    "details": "Attempt 3 failed: trade-reporting did not confirm the revoke (simulated outage). No automatic retry left.",
+    "timestamp": "2026-12-07T10:20:08Z"
+  },
+  "escalated": {
+    "id": 4,
+    "actorId": "system:reconciliation",
+    "action": "ESCALATED",
+    "entityType": "ENTITLEMENT",
+    "entityId": 4,
+    "details": "Needs manual follow-up",
+    "timestamp": "2026-12-07T10:20:15Z"
+  }
+}
