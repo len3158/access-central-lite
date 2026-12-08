@@ -6,7 +6,7 @@
 A small service for **requesting, approving and revoking access** to internal systems. 
 It keeps an audit trail of every change and runs a reconciliation job that catches revocations the downstream system never confirmed.
 
-Built on **Java 21 · Spring Boot 4.2 · Spring Security 7 · Hibernate 7 · Flyway · H2 · Maven**
+Built on **Java 21 · Spring Boot 4.2 · Spring Security 7 · Hibernate 7 · Flyway · H2 · Maven**, with a small **Angular 22** UI in `ui/`.
 
 ---
 
@@ -15,8 +15,17 @@ Built on **Java 21 · Spring Boot 4.2 · Spring Security 7 · Hibernate 7 · Fly
 Requires **Java 21**. Maven is included through the wrapper (`./mvnw`).
 
 ```bash
-./mvnw test              # 57 tests; every business rule below is proven here
+./mvnw test              # 85 tests; every business rule below is proven here
 ./mvnw spring-boot:run   # http://127.0.0.1:8080
+```
+
+**The UI** needs Node 22.22+, 24.15+ or 26+. Start it in a second terminal while the API runs:
+
+```bash
+cd ui
+npm install
+npm start                # http://localhost:4200, pick a demo user to sign in
+npm test                 # type check, lint, then 90 component tests
 ```
 
 All users share the password **`demo-password`**:
@@ -104,10 +113,36 @@ The DB should already be provisioned upon launching the application.
 | POST | `/api/access-requests/{id}/reject` | APPROVER | Body: `{"reason": "..."}`. |
 | POST | `/api/access-requests/{id}/revoke` | approver, or the owner | Returns 200 `REVOKED`, or 202 `REVOKE_PENDING` if the downstream system didn't confirm. |
 | GET | `/api/reconciliation/pending` | APPROVER, AUDITOR | Unconfirmed revocations, showing `escalated`. |
-| GET | `/api/audit-log?page=&size=` | AUDITOR | Oldest first. |
+| GET | `/api/audit-log?page=&size=&actions=` | AUDITOR | Oldest first. `actions` (optional, comma-separated) filters the whole log; an unknown action is a 400. |
+| GET | `/api/me` | any user | `{username, roles}`: how the UI checks a login and picks the tabs. |
+| GET | `/api/systems` | any user | The target systems a request can name. |
 | POST | `/api/admin/downstream/fail-toggle` | APPROVER | **Demo only.** Off unless `access.demo.fail-toggle-enabled=true`. |
+| GET | `/api/admin/downstream/fail-toggle` | APPROVER | **Demo only.** The switch's position, so the UI can show it. |
 
 Errors are returned as RFC 9457 `application/problem+json`.
+
+## The UI
+
+One screen per role story. A tab only appears for the roles that can use it.
+
+| Screen | Who | Shows |
+|---|---|---|
+| **Sign in** | everyone | pick alice, bob or carol; the login is checked against `/api/me` |
+| **My / All requests** | everyone | the request form (with its idempotency key), the list, Revoke |
+| **Approval queue** | APPROVER | Approve, Reject with a reason, the SoD refusal |
+| **Revocations** | APPROVER, AUDITOR | counts, retry state, escalations, auto-refresh; Retry now and the demo switch for approvers |
+| **Audit log** | AUDITOR | read-only, newest first, filtered by requests, revocations or escalations |
+
+### Decisions in the UI
+
+- **The server is the only gatekeeper.** Hiding a tab is a convenience, not a control: every rule is enforced by the API, and the UI shows the API's answer. Bob's own pending request stays in his queue, marked "You"; if he approves it, the screen shows the server's 403 rather than a button that was never there.
+- **No CORS.** In development, Angular's proxy forwards `/api` to the backend, so the browser only ever talks to one origin and `SecurityConfig` needs no CORS rules.
+- **No browser login popup.** Every call sends `X-Requested-With: XMLHttpRequest`, so Spring answers a bad login with a plain 401 instead of asking the browser for a password.
+- **Credentials live in memory only.** Refreshing the page signs you out, and any 401 sends you back to Sign in. That matches the stateless API.
+- **Idempotency is visible.** The form makes a new `Idempotency-Key` whenever its content changes, and keeps it for retries. Sending the same form twice gives 201, then 200 with the same request. A retry after a network error can't create a second request.
+- **The UI mirrors the server's enums.** Statuses and audit actions are TypeScript enums matching the Java ones. Lookups such as each action's colour and filter are a `Record` over the enum, so a new server value the UI doesn't handle is a compile error.
+- **Settings in one place.** Page sizes, refresh rates, field limits and the API's base URL are in `ui/src/environments`. The production build has no demo accounts.
+- **Audit filtering happens on the server**, so a filter covers the whole log, not just the page on screen.
 
 ---
 
@@ -206,7 +241,7 @@ There are two kinds of access to cut off:
 
 ## Tests
 
-`./mvnw test` runs **57 tests**. They use real HTTP Basic logins against the seeded users and can check what is stored.
+`./mvnw test` runs **85 tests**. They use real HTTP Basic logins against the seeded users and can check what is stored.
 
 | Test class | Proves |
 |---|---|
@@ -217,8 +252,14 @@ There are two kinds of access to cut off:
 | `RoleBaseAccessTest` | each role's endpoints, 404 for someone else's request, default deny, disabled users |
 | `RevocationReconciliationTest` | failure, exponential backoff, retries, escalation & no re-grant (with a test clock, no sleeping) |
 | `DemoSwitchDisabledTest` | the demo switch doesn't exist when its property is off |
+| `MeEndpointTest`, `SystemsEndpointTest` | the two endpoints the UI reads on sign-in and in the request form |
+| `AuditLogFilterTest` | the audit filter: only the named actions, still oldest first, 400 for an unknown action, auditors only |
 
 Background timers are switched off in tests. The retry and reconciliation jobs are called directly, so the results never depend on timing.
+
+**UI:** `npm test` in `ui/` runs the type check, lint and **90 component tests** (Vitest) against a fake HTTP backend:
+- Payloads come from JSON fixtures in `ui/src/testing/fixtures/`, shaped like the API's responses.
+- Tests find elements by `data-testid` or by role, never by column position or by searching the page's text. That's also the groundwork for end-to-end tests with Playwright.
 
 ## Layout
 
@@ -231,4 +272,15 @@ src/main/java/com/lenny/accesscentral/
   config/          security, clock, seed data
   security/        role names
 src/main/resources/db/migration/   V1 schema + seed users, V2 retry columns
+
+ui/src/app/
+  auth/            sign-in state, interceptor, guards, roles
+  login/ shell/    sign in; the nav bar with tabs by role
+  requests/        my / all requests, the request form
+  approvals/       the approval queue
+  revocations/     pending revocations, the demo switch
+  audit/           the audit log
+  shared/          pager, notices
+ui/src/environments/   settings (dev and production)
+ui/src/testing/        fixtures and DOM helpers for the specs
 ```
