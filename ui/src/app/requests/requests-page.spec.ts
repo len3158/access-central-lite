@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { APP_CONFIG, AppConfig } from '../app-config';
 import { AuthService } from '../auth/auth.service';
+import { environment } from '../../environments/environment.development';
 import { Role } from '../auth/role';
 import { AccessRequest, RequestPage, RequestStatus } from './requests.api';
 import { RequestsPage } from './requests-page';
@@ -30,12 +32,13 @@ describe('RequestsPage', () => {
   let backend: HttpTestingController;
   let fixture: ComponentFixture<RequestsPage>;
 
-  async function render(roles: Role[], username = 'alice') {
+  async function render(roles: Role[], username = 'alice', config: AppConfig = environment) {
     await TestBed.configureTestingModule({
       imports: [RequestsPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: config },
         {
           provide: AuthService,
           useValue: {
@@ -254,10 +257,16 @@ describe('RequestsPage', () => {
     it('refreshes the list while a revocation is pending, until it is confirmed', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        const el = await render([Role.Requester]);
+        const config = { ...environment, requests: { ...environment.requests, pendingRefreshMs: 1000 } };
+        const el = await render([Role.Requester], 'alice', config);
         await answer(page([request(12, { status: RequestStatus.RevokePending })]));
 
-        await vi.advanceTimersByTimeAsync(5000);
+        // Not yet: the refresh interval comes from the config.
+        await vi.advanceTimersByTimeAsync(900);
+        TestBed.tick();
+        backend.expectNone((r) => r.url === '/api/access-requests');
+
+        await vi.advanceTimersByTimeAsync(100);
         TestBed.tick();
         await answer(page([request(12, { status: RequestStatus.Revoked })]));
         expect(el.querySelector('app-status-badge')!.textContent).toBe('Revoked');
