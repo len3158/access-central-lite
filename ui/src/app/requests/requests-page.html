@@ -1,4 +1,4 @@
-<main class="page">
+<main class="screen">
   <div>
     <h1>{{ seesEveryone() ? 'All requests' : 'My requests' }}</h1>
     <p class="lead">
@@ -11,23 +11,7 @@
   </div>
 
   @if (notice(); as n) {
-    <div class="notice" [class]="n.tone" [attr.role]="n.tone === 'error' ? 'alert' : 'status'">
-      <span>{{ n.text }}</span>
-      <button type="button" class="dismiss" aria-label="Dismiss" (click)="notice.set(null)">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="M6 6l12 12M18 6L6 18"></path>
-        </svg>
-      </button>
-    </div>
+    <app-notice-banner [notice]="n" (dismiss)="notice.set(null)" />
   }
 
   <div class="columns">
@@ -56,7 +40,7 @@
         <p class="state muted">No requests yet.</p>
       } @else {
         <div class="scroll">
-          <table>
+          <table class="data-table">
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -124,22 +108,7 @@
           </table>
         </div>
 
-        @if (lastPage() > 0) {
-          <div class="pager">
-            <button type="button" class="secondary" (click)="previous()" [disabled]="page() === 0">
-              Previous
-            </button>
-            <span class="muted">Page {{ page() + 1 }} of {{ lastPage() + 1 }}</span>
-            <button
-              type="button"
-              class="secondary"
-              (click)="next()"
-              [disabled]="page() === lastPage()"
-            >
-              Next
-            </button>
-          </div>
-        }
+        <app-pager [page]="page()" [total]="total()" [pageSize]="pageSize" (pageChange)="page.set($event)" />
       }
     </section>
   </div>
