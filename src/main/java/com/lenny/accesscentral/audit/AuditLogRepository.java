@@ -1,5 +1,6 @@
 package com.lenny.accesscentral.audit;
 
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,8 @@ public interface AuditLogRepository extends Repository<AuditLogEntry, Long> {
     AuditLogEntry save(AuditLogEntry entry);
 
     Page<AuditLogEntry> findAll(Pageable pageable);
+
+    Page<AuditLogEntry> findByActionIn(Collection<AuditAction> actions, Pageable pageable);
 
     List<AuditLogEntry> findAllByOrderByIdAsc();
 }

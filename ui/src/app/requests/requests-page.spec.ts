@@ -14,6 +14,7 @@ import {
   requestPage,
   systems,
 } from '../../testing/fixtures';
+import { allByTestId, byTestId, hasTestId, textAt } from '../../testing/dom';
 import { RequestPage } from './requests.api';
 import { RequestsPage } from './requests-page';
 
@@ -60,10 +61,8 @@ describe('RequestsPage', () => {
 
   const headers = (el: HTMLElement) =>
     [...el.querySelectorAll('th')].map((th) => th.textContent!.trim());
-  const cells = (el: HTMLElement, row: number) =>
-    [...el.querySelectorAll('tbody tr')[row].querySelectorAll('td')].map((td) =>
-      td.textContent!.replace(/\s+/g, ' ').trim(),
-    );
+  const rows = (el: HTMLElement) => allByTestId(el, 'request');
+  const field = (el: HTMLElement, row: number, testId: string) => textAt(rows(el)[row], testId);
 
   it('shows a requester their requests, without a requester column', async () => {
     const el = await render('alice');
@@ -71,12 +70,15 @@ describe('RequestsPage', () => {
 
     expect(el.querySelector('h1')!.textContent).toBe('My requests');
     expect(headers(el)).toEqual(['#', 'System', 'Role', 'Status', 'Created', 'Action']);
-    expect(cells(el, 0).slice(0, 3)).toEqual(['12', 'payments-ledger', 'READ_ONLY']);
-    const status = el.querySelectorAll('tbody tr')[0];
+    expect(field(el, 0, 'id')).toBe('12');
+    expect(field(el, 0, 'system')).toBe('payments-ledger');
+    expect(field(el, 0, 'role')).toBe('READ_ONLY');
+    expect(hasTestId(rows(el)[0], 'requester')).toBe(false);
+    const status = byTestId(rows(el)[0], 'status');
     expect(status.querySelector('app-status-badge')!.textContent).toBe('Approved');
     expect(status.querySelector('.note')!.textContent).toBe('by bob');
-    expect(cells(el, 1)[3]).toBe('Pending');
-    expect(el.querySelector('.card-head .muted')!.textContent).toContain('2 requests');
+    expect(field(el, 1, 'status')).toBe('Pending');
+    expect(textAt(el, 'count')).toContain('2 requests');
   });
 
   it('adds the requester column for approvers and auditors', async () => {
@@ -85,15 +87,15 @@ describe('RequestsPage', () => {
 
     expect(el.querySelector('h1')!.textContent).toBe('All requests');
     expect(headers(el)).toContain('Requester');
-    expect(cells(el, 0)[1]).toBe('alice');
+    expect(field(el, 0, 'requester')).toBe('alice');
   });
 
   it('explains a pending revocation', async () => {
     const el = await render('alice');
     await answer(requestPage([accessRequest('revokePending')]));
 
-    expect(cells(el, 0)[3]).toContain('Revoke pending');
-    expect(cells(el, 0)[3]).toContain('Waiting for the target system to confirm');
+    expect(field(el, 0, 'status')).toContain('Revoke pending');
+    expect(field(el, 0, 'status')).toContain('Waiting for the target system to confirm');
   });
 
   it('says so when there are no requests', async () => {
@@ -101,7 +103,7 @@ describe('RequestsPage', () => {
     await answer(requestPage([]));
 
     expect(el.querySelector('table')).toBeNull();
-    expect(el.textContent).toContain('No requests yet.');
+    expect(textAt(el, 'empty')).toBe('No requests yet.');
   });
 
   it('offers a retry when loading fails', async () => {
@@ -115,7 +117,7 @@ describe('RequestsPage', () => {
     el.querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     TestBed.tick();
     await answer(requestPage([accessRequest('pending')]));
-    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    expect(rows(el).length).toBe(1);
   });
 
   it('shows the request form to requesters only', async () => {
@@ -146,7 +148,7 @@ describe('RequestsPage', () => {
 
   describe('revoke', () => {
     const revokeButton = (el: HTMLElement, row: number) =>
-      [...el.querySelectorAll('tbody tr')[row].querySelectorAll<HTMLButtonElement>('button')].find(
+      [...rows(el)[row].querySelectorAll<HTMLButtonElement>('button')].find(
         (b) => b.textContent!.trim() === 'Revoke',
       );
 

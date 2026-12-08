@@ -66,3 +66,29 @@ export function entityLabel(e: AuditEntry): string {
     ? `Request #${e.entityId}`
     : `Entitlement #${e.entityId}`;
 }
+
+/** The filters on the audit screen: each groups actions the server can filter by. */
+export enum AuditGroup {
+  Requests = 'requests',
+  Revocations = 'revocations',
+  Escalations = 'escalations',
+}
+
+/** A Record over the enum: a new action that belongs to no filter is a compile error. */
+export const AUDIT_GROUPS: Record<AuditAction, AuditGroup> = {
+  [AuditAction.RequestCreated]: AuditGroup.Requests,
+  [AuditAction.Approved]: AuditGroup.Requests,
+  [AuditAction.Rejected]: AuditGroup.Requests,
+  [AuditAction.Provisioned]: AuditGroup.Requests,
+  [AuditAction.RevokeRequested]: AuditGroup.Revocations,
+  [AuditAction.RevokeFailed]: AuditGroup.Revocations,
+  [AuditAction.RevokeRetried]: AuditGroup.Revocations,
+  [AuditAction.RevokeCompleted]: AuditGroup.Revocations,
+  [AuditAction.ReconciliationFlagged]: AuditGroup.Escalations,
+  [AuditAction.Escalated]: AuditGroup.Escalations,
+};
+
+/** The actions in a group, as the server's `actions` parameter takes them. */
+export function actionsIn(group: AuditGroup): AuditAction[] {
+  return (Object.keys(AUDIT_GROUPS) as AuditAction[]).filter((a) => AUDIT_GROUPS[a] === group);
+}

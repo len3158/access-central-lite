@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { Role } from '../auth/role';
 import { UserFixture, downstreamSwitch, me, pendingRevocation } from '../../testing/fixtures';
 import { PendingRevocation } from './revocations.api';
+import { allByTestId, textAt } from '../../testing/dom';
 import { RevocationsPage } from './revocations-page';
 
 const retrying = pendingRevocation('retrying');
@@ -43,8 +44,8 @@ describe('RevocationsPage', () => {
   afterEach(() => backend.verify());
 
   const tiles = () => [...el.querySelectorAll('.tile-value')].map((t) => t.textContent!.trim());
-  const rowText = (i: number) =>
-    el.querySelectorAll('tbody tr')[i].textContent!.replace(/\s+/g, ' ').trim();
+  const rows = () => allByTestId(el, 'revocation');
+  const field = (i: number, testId: string) => textAt(rows()[i], testId);
 
   it('counts pending, retrying and escalated revocations', async () => {
     await render();
@@ -58,24 +59,20 @@ describe('RevocationsPage', () => {
     await render();
     await answer([retrying, escalated]);
 
-    expect(rowText(0)).toContain('#7');
-    expect(rowText(0)).toContain('payments-ledger · READ_ONLY');
-    expect(rowText(0)).toContain(retrying.lastError!);
-    expect(el.querySelectorAll('tbody tr')[0].querySelector('.badge.retrying')!.textContent).toBe(
-      'Retrying',
-    );
+    expect(field(0, 'request')).toContain('#7');
+    expect(field(0, 'access')).toBe('payments-ledger · READ_ONLY');
+    expect(field(0, 'last-error')).toBe(retrying.lastError!);
+    expect(rows()[0].querySelector('.badge.retrying')!.textContent).toBe('Retrying');
 
-    expect(rowText(1)).toContain('—'); // no next attempt
-    expect(el.querySelectorAll('tbody tr')[1].querySelector('.badge.escalated')!.textContent).toBe(
-      'Escalated',
-    );
+    expect(field(1, 'next-attempt')).toBe('—');
+    expect(rows()[1].querySelector('.badge.escalated')!.textContent).toBe('Escalated');
   });
 
   it('says so when nothing is pending, without an alarm', async () => {
     await render();
     await answer([]);
 
-    expect(el.textContent).toContain('every revocation has been confirmed');
+    expect(textAt(el, 'empty')).toContain('every revocation has been confirmed');
     expect(el.querySelector('.tile.alarm')).toBeNull();
   });
 
@@ -132,7 +129,7 @@ describe('RevocationsPage', () => {
     }
 
     const retryButton = (row: number) =>
-      el.querySelectorAll('tbody tr')[row].querySelector<HTMLButtonElement>('td.actions button');
+      rows()[row].querySelector<HTMLButtonElement>('td.actions button');
 
     async function clickRetry(row: number) {
       retryButton(row)!.click();
