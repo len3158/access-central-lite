@@ -19,6 +19,12 @@ Requires **Java 21**. Maven is included through the wrapper (`./mvnw`).
 ./mvnw spring-boot:run   # http://127.0.0.1:8080
 ```
 
+Smoke test: start the API, wait until it answers, run `scripts/smoke-test.sh` against it, then stop it:
+
+```bash
+./mvnw -q spring-boot:run & until curl -s -o /dev/null http://127.0.0.1:8080/api/me; do sleep 1; done; ./scripts/smoke-test.sh; kill $!
+```
+
 **The UI** needs Node 22.22+, 24.15+ or 26+. Start it in a second terminal while the API runs:
 
 ```bash
