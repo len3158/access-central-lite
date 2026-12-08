@@ -24,6 +24,9 @@
         <div class="tile-label">Escalated: a person must act</div>
         <div class="tile-value">{{ escalated() }}</div>
       </div>
+      @if (canUseDemoSwitch) {
+        <app-demo-switch (changed)="pending.reload()" />
+      }
     </div>
   }
 
@@ -59,13 +62,21 @@
           <tbody>
             @for (r of rows(); track r.entitlementId) {
               <tr>
-                <td class="muted nowrap">#{{ r.requestId }} <span class="note-inline">(ent. {{ r.entitlementId }})</span></td>
+                <td class="muted nowrap">
+                  #{{ r.requestId }} <span class="note-inline">(ent. {{ r.entitlementId }})</span>
+                </td>
                 <td class="strong">{{ r.userId }}</td>
-                <td class="nowrap"><span class="strong">{{ r.targetSystem }}</span> · {{ r.role }}</td>
+                <td class="nowrap">
+                  <span class="strong">{{ r.targetSystem }}</span> · {{ r.role }}
+                </td>
                 <td class="muted nowrap">{{ r.revokeRequestedAt | date: 'MMM d, HH:mm:ss' }}</td>
                 <td>{{ r.attempts }}</td>
-                <td class="muted nowrap">{{ r.nextAttemptAt ? (r.nextAttemptAt | date: 'HH:mm:ss') : '—' }}</td>
-                <td><code class="error-text">{{ r.lastError ?? '—' }}</code></td>
+                <td class="muted nowrap">
+                  {{ r.nextAttemptAt ? (r.nextAttemptAt | date: 'HH:mm:ss') : '—' }}
+                </td>
+                <td>
+                  <code class="error-text">{{ r.lastError ?? '—' }}</code>
+                </td>
                 <td class="nowrap">
                   <span class="badge" [class]="r.css">{{ r.label }}</span>
                   @if (r.escalatedAt) {
@@ -81,7 +92,8 @@
   </section>
 
   <p class="muted footnote">
-    A failed call is retried automatically with a growing wait. When the retries are used up, or a revocation stays
-    unconfirmed too long, the reconciliation job escalates it for a person to follow up on the target system.
+    A failed call is retried automatically with a growing wait. When the retries are used up, or a
+    revocation stays unconfirmed too long, the reconciliation job escalates it for a person to
+    follow up on the target system.
   </p>
 </main>
