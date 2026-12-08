@@ -47,7 +47,7 @@
     } @else if (pending.isLoading() && !pending.hasValue()) {
       <p class="state muted" aria-live="polite">Loading…</p>
     } @else if (rows().length === 0) {
-      <p class="state muted">Nothing pending: every revocation has been confirmed.</p>
+      <p class="state muted" data-testid="empty">Nothing pending: every revocation has been confirmed.</p>
     } @else {
       <div class="scroll">
         <table class="data-table wide">
@@ -68,23 +68,23 @@
           </thead>
           <tbody>
             @for (r of rows(); track r.entitlementId) {
-              <tr>
-                <td class="muted nowrap">
+              <tr data-testid="revocation">
+                <td class="muted nowrap" data-testid="request">
                   #{{ r.requestId }} <span class="note-inline">(ent. {{ r.entitlementId }})</span>
                 </td>
-                <td class="strong">{{ r.userId }}</td>
-                <td class="nowrap">
+                <td class="strong" data-testid="user">{{ r.userId }}</td>
+                <td class="nowrap" data-testid="access">
                   <span class="strong">{{ r.targetSystem }}</span> · {{ r.role }}
                 </td>
                 <td class="muted nowrap">{{ r.revokeRequestedAt | date: 'MMM d, HH:mm:ss' }}</td>
-                <td>{{ r.attempts }}</td>
-                <td class="muted nowrap">
+                <td data-testid="attempts">{{ r.attempts }}</td>
+                <td class="muted nowrap" data-testid="next-attempt">
                   {{ r.nextAttemptAt ? (r.nextAttemptAt | date: 'HH:mm:ss') : '—' }}
                 </td>
-                <td>
+                <td data-testid="last-error">
                   <code class="error-text">{{ r.lastError ?? '—' }}</code>
                 </td>
-                <td class="nowrap">
+                <td class="nowrap" data-testid="state">
                   <span class="badge" [class]="r.css">{{ r.label }}</span>
                   @if (r.escalatedAt) {
                     <div class="note">since {{ r.escalatedAt | date: 'HH:mm' }}</div>

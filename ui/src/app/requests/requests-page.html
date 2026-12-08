@@ -23,7 +23,7 @@
       <div class="card-head">
         <h2 id="list-title">{{ seesEveryone() ? 'Requests' : 'Your requests' }}</h2>
         @if (requests.hasValue()) {
-          <span class="muted"
+          <span class="muted" data-testid="count"
             >{{ total() }} {{ total() === 1 ? 'request' : 'requests' }} · oldest first</span
           >
         }
@@ -37,7 +37,7 @@
       } @else if (requests.isLoading() && !requests.hasValue()) {
         <p class="state muted" aria-live="polite">Loading…</p>
       } @else if (rows().length === 0) {
-        <p class="state muted">No requests yet.</p>
+        <p class="state muted" data-testid="empty">No requests yet.</p>
       } @else {
         <div class="scroll">
           <table class="data-table">
@@ -58,14 +58,14 @@
             </thead>
             <tbody>
               @for (r of rows(); track r.id) {
-                <tr>
-                  <td class="muted">{{ r.id }}</td>
+                <tr data-testid="request">
+                  <td class="muted" data-testid="id">{{ r.id }}</td>
                   @if (seesEveryone()) {
-                    <td class="strong">{{ r.requesterId }}</td>
+                    <td class="strong" data-testid="requester">{{ r.requesterId }}</td>
                   }
-                  <td class="strong nowrap">{{ r.targetSystem }}</td>
-                  <td>{{ r.roleRequested }}</td>
-                  <td>
+                  <td class="strong nowrap" data-testid="system">{{ r.targetSystem }}</td>
+                  <td data-testid="role">{{ r.roleRequested }}</td>
+                  <td data-testid="status">
                     <app-status-badge [status]="r.status" />
                     @if (note(r); as n) {
                       <div class="note">{{ n }}</div>

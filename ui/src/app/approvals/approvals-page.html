@@ -12,7 +12,7 @@
     <div class="card-head">
       <h2 id="queue-title">Waiting for a decision</h2>
       @if (queue.hasValue()) {
-        <span class="muted">{{ total() }} pending</span>
+        <span class="muted" data-testid="count">{{ total() }} pending</span>
       }
     </div>
 
@@ -24,7 +24,7 @@
     } @else if (queue.isLoading() && !queue.hasValue()) {
       <p class="state muted" aria-live="polite">Loading…</p>
     } @else if (rows().length === 0) {
-      <p class="state muted">Nothing is waiting for a decision.</p>
+      <p class="state muted" data-testid="empty">Nothing is waiting for a decision.</p>
     } @else {
       <div class="scroll">
         <table class="data-table">
@@ -40,17 +40,17 @@
           </thead>
           <tbody>
             @for (r of rows(); track r.id) {
-              <tr>
-                <td class="muted">{{ r.id }}</td>
-                <td class="strong nowrap">
+              <tr data-testid="request">
+                <td class="muted" data-testid="id">{{ r.id }}</td>
+                <td class="strong nowrap" data-testid="requester">
                   {{ r.requesterId }}
                   @if (isMine(r)) {
                     <div class="note">You</div>
                   }
                 </td>
-                <td class="nowrap"><span class="strong">{{ r.targetSystem }}</span> · {{ r.roleRequested }}</td>
-                <td class="why">{{ r.justification }}</td>
-                <td class="muted nowrap">{{ waiting(r) }}</td>
+                <td class="nowrap" data-testid="access"><span class="strong">{{ r.targetSystem }}</span> · {{ r.roleRequested }}</td>
+                <td class="why" data-testid="justification">{{ r.justification }}</td>
+                <td class="muted nowrap" data-testid="waiting">{{ waiting(r) }}</td>
                 <td class="actions">
                   @if (rejecting() === r.id) {
                     <div class="reject-form">
