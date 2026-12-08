@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/access-requests", "/api/access-requests/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/reconciliation/pending").hasAnyRole(APPROVER, AUDITOR)
                         // Demo-only switch; it only exists when access.demo.fail-toggle-enabled=true.
+                        .requestMatchers(HttpMethod.GET, "/api/admin/downstream/fail-toggle").hasRole(APPROVER)
                         .requestMatchers(HttpMethod.POST, "/api/admin/downstream/fail-toggle").hasRole(APPROVER)
                         // Auditors only: those who act (approvers) don't review the record of their own actions.
                         .requestMatchers(HttpMethod.GET, "/api/audit-log").hasRole(AUDITOR)
