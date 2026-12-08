@@ -1,0 +1,6 @@
+/* Shared screen, card, table and button styles are in src/styles.css. */
+
+.why {
+  max-width: 320px;
+  color: #334155;
+}

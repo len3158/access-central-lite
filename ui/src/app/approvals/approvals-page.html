@@ -1,0 +1,57 @@
+<main class="screen">
+  <div>
+    <h1>Approval queue</h1>
+    <p class="lead">Pending requests from everyone, oldest first. Approving grants the access straight away.</p>
+  </div>
+
+  <section class="card" aria-labelledby="queue-title">
+    <div class="card-head">
+      <h2 id="queue-title">Waiting for a decision</h2>
+      @if (queue.hasValue()) {
+        <span class="muted">{{ total() }} pending</span>
+      }
+    </div>
+
+    @if (queue.error()) {
+      <div class="state error" role="alert">
+        <p>Couldn't load the queue.</p>
+        <button type="button" class="secondary" (click)="queue.reload()">Try again</button>
+      </div>
+    } @else if (queue.isLoading() && !queue.hasValue()) {
+      <p class="state muted" aria-live="polite">Loading…</p>
+    } @else if (rows().length === 0) {
+      <p class="state muted">Nothing is waiting for a decision.</p>
+    } @else {
+      <div class="scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Requester</th>
+              <th scope="col">System · role</th>
+              <th scope="col">Justification</th>
+              <th scope="col">Waiting</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.id) {
+              <tr>
+                <td class="muted">{{ r.id }}</td>
+                <td class="strong nowrap">
+                  {{ r.requesterId }}
+                  @if (isMine(r)) {
+                    <div class="note">You</div>
+                  }
+                </td>
+                <td class="nowrap"><span class="strong">{{ r.targetSystem }}</span> · {{ r.roleRequested }}</td>
+                <td class="why">{{ r.justification }}</td>
+                <td class="muted nowrap">{{ waiting(r) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="page()" [total]="total()" [pageSize]="pageSize" (pageChange)="page.set($event)" />
+    }
+  </section>
+</main>
