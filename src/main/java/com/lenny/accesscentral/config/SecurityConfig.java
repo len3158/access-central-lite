@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,7 +21,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * Authentication (who are you?) and coarse authorization (may your role call this endpoint at all?).
  * Rules about one specific record (separation of duties, "only your own requests") live in the services,
  * because only they know whose record it is.
- *
+ * <p>
  * - Users and roles are read from the users/authorities tables: the stand-in for the directory.
  *   A user with enabled = FALSE cannot log in.
  * - HTTP Basic: demo only, no tokens. Not a security product.
@@ -33,7 +34,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http) throws Exception {
+    SecurityFilterChain api(HttpSecurity http) {
         return http
                 .authorizeHttpRequests(auth -> auth
                         // Any logged-in user, about themselves only.
@@ -58,7 +59,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
                 .httpBasic(withDefaults())
-                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .build();
     }
