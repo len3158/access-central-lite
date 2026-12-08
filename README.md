@@ -3,6 +3,10 @@
 > Weekend project showcase. Not production ready. 
 > The point is to show my reasoning skills and design decisions: idempotency, separation of duties, revocation reconciliation, auditability.
 
+**Demo video:** a short walkthrough of the app, on YouTube: https://youtu.be/0sQOkE4RRKs
+
+[![Access Central lite demo video](https://img.youtube.com/vi/0sQOkE4RRKs/maxresdefault.jpg)](https://youtu.be/0sQOkE4RRKs)
+
 A small service for **requesting, approving and revoking access** to internal systems. 
 It keeps an audit trail of every change and runs a reconciliation job that catches revocations the downstream system never confirmed.
 
@@ -33,6 +37,21 @@ npm install
 npm start                # http://localhost:4200, pick a demo user to sign in
 npm test                 # type check, lint, then 90 component tests
 ```
+
+**Smoke test.** With the API running, `scripts/smoke-test.sh` checks a live instance over HTTP in a few seconds. It needs only bash and curl.
+
+```bash
+./scripts/smoke-test.sh                                 # http://127.0.0.1:8080
+BASE_URL=http://host:port ./scripts/smoke-test.sh       # another instance
+```
+
+It prints PASS or FAIL for each check and exits with 0 when everything passes, 1 otherwise. It checks:
+- logins and roles: no login is 401, a requester can't approve, only the auditor reads the audit log
+- idempotency: a replay is 200, the same key with a different body is 422
+- the approval path: approve, then a duplicate approval as a harmless no-op
+- revoke
+
+It leaves one request by alice in the database (approved, then revoked).
 
 All users share the password **`demo-password`**:
 
