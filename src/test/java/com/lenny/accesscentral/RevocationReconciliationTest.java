@@ -3,7 +3,6 @@ package com.lenny.accesscentral;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
-import org.springframework.http.MediaType;
 
 /**
  * A failed downstream revoke never silently drops the entitlement: it stays REVOKE_PENDING, is retried
@@ -292,13 +290,9 @@ class RevocationReconciliationTest extends ApiTestSupport {
 
     @Test
     void demoSwitchIsForApproversOnly() throws Exception {
-        mvc.perform(post("/api/admin/downstream/fail-toggle").with(httpBasic("alice", PASSWORD))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"fail\":true}"))
-                .andExpect(status().isForbidden());
+        setDownstreamFailing("alice", true).andExpect(status().isForbidden());
 
-        mvc.perform(post("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"fail\":true}"))
-                .andExpect(status().isOk());
+        setDownstreamFailing("bob", true).andExpect(status().isOk());
 
         long id = approvedRequest();
         revoke("bob", id).andExpect(status().isAccepted());
@@ -306,20 +300,13 @@ class RevocationReconciliationTest extends ApiTestSupport {
 
     @Test
     void demoSwitchReportsItsPositionToApproversOnly() throws Exception {
-        mvc.perform(get("/api/admin/downstream/fail-toggle").with(httpBasic("alice", PASSWORD)))
-                .andExpect(status().isForbidden());
+        readDownstreamSwitch("alice").andExpect(status().isForbidden());
 
-        mvc.perform(post("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"fail\":true}"))
-                .andExpect(status().isOk());
-        mvc.perform(get("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD)))
-                .andExpect(status().isOk())
+        setDownstreamFailing("bob", true).andExpect(status().isOk());
+        readDownstreamSwitch("bob").andExpect(status().isOk())
                 .andExpect(jsonPath("$.fail").value(true));
 
-        mvc.perform(post("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"fail\":false}"))
-                .andExpect(status().isOk());
-        mvc.perform(get("/api/admin/downstream/fail-toggle").with(httpBasic("bob", PASSWORD)))
-                .andExpect(jsonPath("$.fail").value(false));
+        setDownstreamFailing("bob", false).andExpect(status().isOk());
+        readDownstreamSwitch("bob").andExpect(jsonPath("$.fail").value(false));
     }
 }
