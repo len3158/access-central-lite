@@ -12,6 +12,7 @@ export const environment: AppConfig = {
   limits: {
     roleMax: 100,
     justificationMax: 500,
+    rejectReasonMax: 500,
   },
   // No demo shortcuts outside development.
   demo: null,

@@ -52,15 +52,53 @@
                 <td class="why">{{ r.justification }}</td>
                 <td class="muted nowrap">{{ waiting(r) }}</td>
                 <td class="actions">
-                  <button
-                    type="button"
-                    class="approve"
-                    [disabled]="deciding() === r.id"
-                    [attr.aria-label]="'Approve request ' + r.id + ' from ' + r.requesterId"
-                    (click)="approve(r)"
-                  >
-                    {{ deciding() === r.id ? 'Approving…' : 'Approve' }}
-                  </button>
+                  @if (rejecting() === r.id) {
+                    <div class="reject-form">
+                      <label>
+                        Reason for rejecting #{{ r.id }}
+                        <textarea
+                          rows="2"
+                          required
+                          [maxLength]="reasonMax"
+                          [value]="reason()"
+                          (input)="reason.set($any($event.target).value)"
+                        ></textarea>
+                        <span class="hint">{{ reason().length }} / {{ reasonMax }}</span>
+                      </label>
+                      <div class="buttons">
+                        <button type="button" class="secondary" (click)="cancelReject()">Cancel</button>
+                        <button
+                          type="button"
+                          class="danger"
+                          [disabled]="!reason().trim() || deciding() === r.id"
+                          (click)="reject(r)"
+                        >
+                          {{ deciding() === r.id ? 'Rejecting…' : 'Confirm reject' }}
+                        </button>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="buttons">
+                      <button
+                        type="button"
+                        class="secondary"
+                        [disabled]="deciding() === r.id"
+                        [attr.aria-label]="'Reject request ' + r.id + ' from ' + r.requesterId"
+                        (click)="startReject(r)"
+                      >
+                        Reject
+                      </button>
+                      <button
+                        type="button"
+                        class="approve"
+                        [disabled]="deciding() === r.id"
+                        [attr.aria-label]="'Approve request ' + r.id + ' from ' + r.requesterId"
+                        (click)="approve(r)"
+                      >
+                        {{ deciding() === r.id ? 'Approving…' : 'Approve' }}
+                      </button>
+                    </div>
+                  }
                 </td>
               </tr>
             }

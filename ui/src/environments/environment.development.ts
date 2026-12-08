@@ -15,6 +15,7 @@ export const environment: AppConfig = {
   limits: {
     roleMax: 100,
     justificationMax: 500,
+    rejectReasonMax: 500,
   },
   // The users seeded by the V1 migration, all with the public demo password.
   demo: {

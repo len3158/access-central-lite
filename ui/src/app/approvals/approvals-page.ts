@@ -23,6 +23,7 @@ export class ApprovalsPage {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
   private readonly config = inject(APP_CONFIG).requests;
+  protected readonly reasonMax = inject(APP_CONFIG).limits.rejectReasonMax;
   private readonly api = endpoints(inject(APP_CONFIG));
 
   protected readonly page = signal(0);
@@ -31,6 +32,10 @@ export class ApprovalsPage {
   protected readonly notice = signal<Notice | null>(null);
   /** The row whose decision call is in flight: its buttons are disabled meanwhile. */
   protected readonly deciding = signal<number | null>(null);
+
+  /** The row showing the reject form, and the reason typed into it. */
+  protected readonly rejecting = signal<number | null>(null);
+  protected readonly reason = signal('');
 
   protected readonly queue = httpResource<RequestPage>(() => ({
     url: this.api.accessRequests,
@@ -68,6 +73,44 @@ export class ApprovalsPage {
       );
     } catch (err) {
       this.notice.set({ tone: 'error', text: this.refusal(err, `Couldn't approve #${r.id}. Try again.`) });
+    } finally {
+      this.deciding.set(null);
+      this.queue.reload();
+    }
+  }
+
+  protected startReject(r: AccessRequest): void {
+    this.rejecting.set(r.id);
+    this.reason.set('');
+  }
+
+  protected cancelReject(): void {
+    this.rejecting.set(null);
+    this.reason.set('');
+  }
+
+  /**
+   * The reason is required (the server answers 400 to a blank one) and goes to the audit log.
+   * Rejecting twice is a 200 no-op, so decidedBy again says who actually decided.
+   * 403 (your own request) and 409 (already approved: revoke it instead) show the server's reason.
+   */
+  protected async reject(r: AccessRequest): Promise<void> {
+    const reason = this.reason().trim();
+    if (!reason) {
+      return;
+    }
+    this.deciding.set(r.id);
+    try {
+      const result = await firstValueFrom(this.http.post<AccessRequest>(this.api.reject(r.id), { reason }));
+      const me = this.auth.user()?.username;
+      this.notice.set(
+        result.decidedBy === me
+          ? { tone: 'success', text: `Rejected #${r.id} from ${r.requesterId}. The reason is in the audit log.` }
+          : { tone: 'success', text: `#${r.id} was already rejected by ${result.decidedBy}. Nothing changed.` },
+      );
+      this.cancelReject();
+    } catch (err) {
+      this.notice.set({ tone: 'error', text: this.refusal(err, `Couldn't reject #${r.id}. Try again.`) });
     } finally {
       this.deciding.set(null);
       this.queue.reload();
