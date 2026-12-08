@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { APP_CONFIG } from '../app-config';
 import { AuthService } from '../auth/auth.service';
 import { environment } from '../../environments/environment.development';
-import { Role } from '../auth/role';
+import { me } from '../../testing/fixtures';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -25,7 +25,9 @@ describe('Login', () => {
   }
 
   async function submit(fixture: Awaited<ReturnType<typeof render>>['fixture']) {
-    (fixture.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit'));
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
   }
@@ -43,7 +45,9 @@ describe('Login', () => {
   it('picking a demo user fills in the username', async () => {
     const { fixture, el } = await render();
 
-    const bob = [...el.querySelectorAll<HTMLButtonElement>('.demo-user')].find((b) => b.textContent!.includes('bob'))!;
+    const bob = [...el.querySelectorAll<HTMLButtonElement>('.demo-user')].find((b) =>
+      b.textContent!.includes('bob'),
+    )!;
     bob.click();
     await fixture.whenStable();
 
@@ -52,7 +56,7 @@ describe('Login', () => {
   });
 
   it('signs in and goes to the home page', async () => {
-    login.mockResolvedValue({ username: 'alice', roles: [Role.Requester] });
+    login.mockResolvedValue(me('alice'));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const { fixture } = await render();
 

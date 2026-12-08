@@ -1,0 +1,5 @@
+{
+  "alice": { "username": "alice", "roles": ["REQUESTER"] },
+  "bob": { "username": "bob", "roles": ["APPROVER", "REQUESTER"] },
+  "carol": { "username": "carol", "roles": ["AUDITOR"] }
+}

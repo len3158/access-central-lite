@@ -1,0 +1,38 @@
+{
+  "separationOfDuties": {
+    "type": "about:blank",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "Separation of duties: you cannot decide your own request"
+  },
+  "alreadyApproved": {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Request was already approved; revoke it instead"
+  },
+  "noEntitlement": {
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Request has no entitlement to revoke"
+  },
+  "unknownSystem": {
+    "type": "about:blank",
+    "title": "Bad Request",
+    "status": 400,
+    "detail": "Unknown targetSystem. Known: [payments-ledger, trade-reporting]"
+  },
+  "keyReused": {
+    "type": "about:blank",
+    "title": "Unprocessable Content",
+    "status": 422,
+    "detail": "Idempotency-Key was already used for a different request"
+  },
+  "demoSwitchDisabled": {
+    "type": "about:blank",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "No static resource api/admin/downstream/fail-toggle."
+  }
+}

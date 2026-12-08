@@ -1,0 +1,8 @@
+{
+  "failing": {
+    "fail": true
+  },
+  "working": {
+    "fail": false
+  }
+}

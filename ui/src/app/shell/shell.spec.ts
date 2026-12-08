@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService, Me } from '../auth/auth.service';
 import { Role } from '../auth/role';
+import { me } from '../../testing/fixtures';
 import { Shell } from './shell';
 
 describe('Shell', () => {
@@ -26,10 +27,11 @@ describe('Shell', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  const navLabels = (el: HTMLElement) => [...el.querySelectorAll('nav a')].map((a) => a.textContent!.trim());
+  const navLabels = (el: HTMLElement) =>
+    [...el.querySelectorAll('nav a')].map((a) => a.textContent!.trim());
 
   it('a requester sees only their own requests', async () => {
-    const el = await render({ username: 'alice', roles: [Role.Requester] });
+    const el = await render(me('alice'));
 
     expect(navLabels(el)).toEqual(['My requests']);
     expect(el.querySelector('.name')!.textContent).toBe('alice');
@@ -37,20 +39,17 @@ describe('Shell', () => {
   });
 
   it('approvers and auditors see all requests; only approvers get the approval queue', async () => {
-    expect(navLabels(await render({ username: 'bob', roles: [Role.Approver, Role.Requester] }))).toEqual([
+    expect(navLabels(await render(me('bob')))).toEqual([
       'All requests',
       'Approval queue',
       'Revocations',
     ]);
     TestBed.resetTestingModule();
-    expect(navLabels(await render({ username: 'carol', roles: [Role.Auditor] }))).toEqual([
-      'All requests',
-      'Revocations',
-    ]);
+    expect(navLabels(await render(me('carol')))).toEqual(['All requests', 'Revocations']);
   });
 
   it('sign out forgets the user and goes to /login', async () => {
-    const el = await render({ username: 'alice', roles: [Role.Requester] });
+    const el = await render(me('alice'));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     el.querySelector<HTMLButtonElement>('.who button')!.click();

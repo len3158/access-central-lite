@@ -1,23 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
-import { Role } from '../auth/role';
+import { accessRequest, me, problem, problemStatus, systems } from '../../testing/fixtures';
 import { RequestForm, Submitted } from './request-form';
-import { AccessRequest, RequestStatus } from './requests.api';
 
-const SAVED: AccessRequest = {
-  id: 14,
-  requesterId: 'alice',
-  targetSystem: 'trade-reporting',
-  roleRequested: 'READ_ONLY',
-  justification: 'year-end reports',
-  status: RequestStatus.Pending,
-  createdAt: '2026-12-07T10:00:00Z',
-  decidedBy: null,
-  decidedAt: null,
-  entitlement: null,
-};
+/** What the server answers once the request is stored. */
+const SAVED = accessRequest('pending');
 
 describe('RequestForm', () => {
   let fixture: ComponentFixture<RequestForm>;
@@ -31,7 +24,7 @@ describe('RequestForm', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { user: () => ({ username: 'alice', roles: [Role.Requester] }) } },
+        { provide: AuthService, useValue: { user: () => me('alice') } },
       ],
     }).compileComponents();
     backend = TestBed.inject(HttpTestingController);
@@ -40,7 +33,7 @@ describe('RequestForm', () => {
     fixture.componentInstance.submitted.subscribe((s) => submitted.push(s));
     fixture.detectChanges();
     TestBed.tick();
-    backend.expectOne('/api/systems').flush(['payments-ledger', 'trade-reporting']);
+    backend.expectOne('/api/systems').flush(systems());
     await fixture.whenStable();
     el = fixture.nativeElement;
   });
@@ -77,7 +70,7 @@ describe('RequestForm', () => {
 
   it('offers the systems from the server', () => {
     const options = [...el.querySelectorAll('option')].map((o) => o.textContent!.trim());
-    expect(options).toEqual(['Choose a system', 'payments-ledger', 'trade-reporting']);
+    expect(options).toEqual(['Choose a system', ...systems()]);
   });
 
   it('stays disabled until every field is filled', async () => {
@@ -149,10 +142,7 @@ describe('RequestForm', () => {
 
   it("shows the server's reason when it refuses the request", async () => {
     await fill('payments-ledger', 'ADMIN', 'please');
-    (await submit()).flush(
-      { status: 400, detail: 'Unknown targetSystem. Known: [payments-ledger, trade-reporting]' },
-      { status: 400, statusText: 'Bad Request' },
-    );
+    (await submit()).flush(problem('unknownSystem'), problemStatus('unknownSystem'));
     await settle();
 
     expect(el.querySelector('[role=alert]')!.textContent).toContain('Unknown targetSystem');

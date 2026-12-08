@@ -56,5 +56,6 @@ export function endpoints(config: AppConfig) {
     reject: (id: number) => `${api}/access-requests/${id}/reject`,
     revoke: (id: number) => `${api}/access-requests/${id}/revoke`,
     pendingRevocations: `${api}/reconciliation/pending`,
+    downstreamSwitch: `${api}/admin/downstream/fail-toggle`,
   };
 }

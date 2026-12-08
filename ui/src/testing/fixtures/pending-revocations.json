@@ -1,0 +1,41 @@
+{
+  "retrying": {
+    "entitlementId": 3,
+    "requestId": 7,
+    "userId": "alice",
+    "targetSystem": "payments-ledger",
+    "role": "READ_ONLY",
+    "revokeRequestedAt": "2026-12-07T10:40:12Z",
+    "attempts": 2,
+    "nextAttemptAt": "2026-12-07T10:40:18Z",
+    "lastError": "payments-ledger did not confirm the revoke (simulated outage)",
+    "escalated": false,
+    "escalatedAt": null
+  },
+  "awaitingEscalation": {
+    "entitlementId": 3,
+    "requestId": 7,
+    "userId": "alice",
+    "targetSystem": "payments-ledger",
+    "role": "READ_ONLY",
+    "revokeRequestedAt": "2026-12-07T10:40:12Z",
+    "attempts": 3,
+    "nextAttemptAt": null,
+    "lastError": "payments-ledger did not confirm the revoke (simulated outage)",
+    "escalated": false,
+    "escalatedAt": null
+  },
+  "escalated": {
+    "entitlementId": 4,
+    "requestId": 8,
+    "userId": "alice",
+    "targetSystem": "trade-reporting",
+    "role": "ADMIN",
+    "revokeRequestedAt": "2026-12-07T10:20:02Z",
+    "attempts": 3,
+    "nextAttemptAt": null,
+    "lastError": "trade-reporting did not confirm the revoke (simulated outage)",
+    "escalated": true,
+    "escalatedAt": "2026-12-07T10:20:15Z"
+  }
+}

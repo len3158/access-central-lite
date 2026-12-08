@@ -1,4 +1,9 @@
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
@@ -7,6 +12,7 @@ import { authGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { Role } from './role';
+import { me } from '../../testing/fixtures';
 
 const BOB = 'Basic ' + btoa('bob:demo-password');
 
@@ -32,7 +38,7 @@ describe('auth', () => {
 
   async function signInAsBob(): Promise<void> {
     const done = auth.login('bob', 'demo-password');
-    backend.expectOne('/api/me').flush({ username: 'bob', roles: ['APPROVER', 'REQUESTER'] });
+    backend.expectOne('/api/me').flush(me('bob'));
     await done;
   }
 
@@ -42,7 +48,7 @@ describe('auth', () => {
 
       const req = backend.expectOne('/api/me');
       expect(req.request.headers.get('Authorization')).toBe(BOB);
-      req.flush({ username: 'bob', roles: ['APPROVER', 'REQUESTER'] });
+      req.flush(me('bob'));
       await done;
 
       expect(auth.signedIn()).toBe(true);
@@ -65,7 +71,9 @@ describe('auth', () => {
       const done = auth.login('alice', 'pässwörd');
       const req = backend.expectOne('/api/me');
       const decoded = new TextDecoder().decode(
-        Uint8Array.from(atob(req.request.headers.get('Authorization')!.slice(6)), (c) => c.charCodeAt(0)),
+        Uint8Array.from(atob(req.request.headers.get('Authorization')!.slice(6)), (c) =>
+          c.charCodeAt(0),
+        ),
       );
       expect(decoded).toBe('alice:pässwörd');
       req.flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -93,7 +101,8 @@ describe('auth', () => {
     });
 
     it('marks API calls as scripted even when signed out', () => {
-      http.get('/api/me').subscribe({ error: () => {} });
+      // The 401 is the expected answer here; swallow it so it isn't reported as an unhandled error.
+      http.get('/api/me').subscribe({ error: () => undefined });
 
       const req = backend.expectOne('/api/me');
       expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
@@ -116,7 +125,9 @@ describe('auth', () => {
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
       const call = firstValueFrom(http.get('/api/access-requests'));
-      backend.expectOne('/api/access-requests').flush(null, { status: 401, statusText: 'Unauthorized' });
+      backend
+        .expectOne('/api/access-requests')
+        .flush(null, { status: 401, statusText: 'Unauthorized' });
 
       await expect(call).rejects.toBeInstanceOf(HttpErrorResponse);
       expect(auth.signedIn()).toBe(false);
