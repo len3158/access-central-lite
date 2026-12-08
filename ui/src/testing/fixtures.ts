@@ -6,7 +6,9 @@
 import { Me } from '../app/auth/auth.service';
 import { AccessRequest, RequestPage } from '../app/requests/requests.api';
 import { PendingRevocation } from '../app/revocations/revocations.api';
+import { AuditEntry, AuditPage } from '../app/audit/audit.api';
 import accessRequests from './fixtures/access-requests.json';
+import auditEntries from './fixtures/audit-log.json';
 import downstreamSwitches from './fixtures/downstream-switch.json';
 import meUsers from './fixtures/me.json';
 import pendingRevocations from './fixtures/pending-revocations.json';
@@ -74,4 +76,21 @@ export function problemStatus(name: ProblemFixture): { status: number; statusTex
 /** GET/POST /api/admin/downstream/fail-toggle: the demo switch's position. */
 export function downstreamSwitch(name: keyof typeof downstreamSwitches): { fail: boolean } {
   return copy<{ fail: boolean }>(downstreamSwitches[name]);
+}
+
+export function auditEntry(
+  name: keyof typeof auditEntries,
+  overrides: Partial<AuditEntry> = {},
+): AuditEntry {
+  return { ...copy<AuditEntry>(auditEntries[name]), ...overrides };
+}
+
+/** One page of GET /api/audit-log, oldest first like the server. */
+export function auditPage(
+  content: AuditEntry[],
+  totalElements = content.length,
+  page = 0,
+  size = 50,
+): AuditPage {
+  return { content, page, size, totalElements };
 }

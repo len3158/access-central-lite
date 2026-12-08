@@ -45,7 +45,7 @@ describe('Shell', () => {
       'Revocations',
     ]);
     TestBed.resetTestingModule();
-    expect(navLabels(await render(me('carol')))).toEqual(['All requests', 'Revocations']);
+    expect(navLabels(await render(me('carol')))).toEqual(['All requests', 'Revocations', 'Audit log']);
   });
 
   it('sign out forgets the user and goes to /login', async () => {

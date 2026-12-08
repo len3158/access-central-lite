@@ -30,6 +30,10 @@ export class Shell {
     if (this.auth.hasRole(Role.Approver) || this.auth.hasRole(Role.Auditor)) {
       items.push({ path: '/revocations', label: 'Revocations' });
     }
+    // Auditors only: those who act (approvers) don't review the record of their own actions.
+    if (this.auth.hasRole(Role.Auditor)) {
+      items.push({ path: '/audit', label: 'Audit log' });
+    }
     return items;
   });
 
