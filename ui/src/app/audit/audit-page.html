@@ -4,7 +4,7 @@
       <h1>Audit log</h1>
       <p class="lead">Every change, written in the same transaction as the change itself.</p>
     </div>
-    <span class="read-only">
+    <span class="read-only" data-testid="read-only">
       <svg
         width="16"
         height="16"
@@ -27,19 +27,34 @@
     <div class="card-head">
       <h2 id="log-title">Entries</h2>
       @if (log.hasValue()) {
-        <span class="muted">{{ total() }} entries · newest first</span>
+        <span class="muted" data-testid="count">{{ total() }} entries · newest first</span>
+      }
+    </div>
+
+    <div class="filters" role="group" aria-label="Show">
+      @for (f of filters; track f.label) {
+        <button
+          type="button"
+          [attr.aria-pressed]="group() === f.group"
+          [attr.data-testid]="'filter-' + (f.group ?? 'all')"
+          (click)="filterBy(f.group)"
+        >
+          {{ f.label }}
+        </button>
       }
     </div>
 
     @if (log.error()) {
-      <div class="state error" role="alert">
+      <div class="state error" role="alert" data-testid="error">
         <p>Couldn't load the audit log.</p>
         <button type="button" class="secondary" (click)="log.reload()">Try again</button>
       </div>
     } @else if (log.isLoading() && !log.hasValue()) {
       <p class="state muted" aria-live="polite">Loading…</p>
     } @else if (rows().length === 0) {
-      <p class="state muted">Nothing has been recorded yet.</p>
+      <p class="state muted" data-testid="empty">
+        {{ group() ? 'No entries of this kind.' : 'Nothing has been recorded yet.' }}
+      </p>
     } @else {
       <div class="scroll">
         <table class="data-table">
@@ -54,16 +69,23 @@
           </thead>
           <tbody>
             @for (e of rows(); track e.id) {
-              <tr>
-                <td class="muted nowrap time">{{ e.timestamp | date: 'MMM d, HH:mm:ss' }}</td>
-                <td class="nowrap" [class.strong]="!e.isSystem" [class.muted]="e.isSystem">
+              <tr data-testid="entry">
+                <td class="muted nowrap time" data-testid="time">
+                  {{ e.timestamp | date: 'MMM d, HH:mm:ss' }}
+                </td>
+                <td
+                  class="nowrap"
+                  data-testid="actor"
+                  [class.strong]="!e.isSystem"
+                  [class.muted]="e.isSystem"
+                >
                   {{ e.actorId }}
                 </td>
                 <td>
-                  <span class="action" [class]="e.tone">{{ e.action }}</span>
+                  <span class="action" data-testid="action" [class]="e.tone">{{ e.action }}</span>
                 </td>
-                <td class="nowrap">{{ e.entity }}</td>
-                <td class="details">{{ e.details }}</td>
+                <td class="nowrap" data-testid="entity">{{ e.entity }}</td>
+                <td class="details" data-testid="details">{{ e.details }}</td>
               </tr>
             }
           </tbody>
