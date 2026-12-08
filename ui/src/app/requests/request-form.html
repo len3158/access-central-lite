@@ -14,14 +14,14 @@
   </label>
 
   <label>Role
-    <input name="roleRequested" required maxlength="100" placeholder="e.g. READ_ONLY"
+    <input name="roleRequested" required [maxLength]="limits.roleMax" placeholder="e.g. READ_ONLY"
            [value]="roleRequested()" (input)="edit('roleRequested', $any($event.target).value)">
   </label>
 
   <label>Justification
-    <textarea name="justification" rows="3" required [maxLength]="justificationMax"
+    <textarea name="justification" rows="3" required [maxLength]="limits.justificationMax"
               [value]="justification()" (input)="edit('justification', $any($event.target).value)"></textarea>
-    <span class="hint">{{ justification().length }} / {{ justificationMax }}</span>
+    <span class="hint">{{ justification().length }} / {{ limits.justificationMax }}</span>
   </label>
 
   @if (error(); as message) {
