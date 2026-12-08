@@ -5,6 +5,7 @@ import { Role } from './auth/role';
 import { roleGuard } from './auth/role.guard';
 import { Login } from './login/login';
 import { RequestsPage } from './requests/requests-page';
+import { RevocationsPage } from './revocations/revocations-page';
 import { Shell } from './shell/shell';
 
 export const routes: Routes = [
@@ -21,6 +22,12 @@ export const routes: Routes = [
         component: ApprovalsPage,
         canActivate: [roleGuard(Role.Approver)],
         title: 'Approval queue · Access Central',
+      },
+      {
+        path: 'revocations',
+        component: RevocationsPage,
+        canActivate: [roleGuard(Role.Approver, Role.Auditor)],
+        title: 'Pending revocations · Access Central',
       },
     ],
   },

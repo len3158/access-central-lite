@@ -14,8 +14,12 @@ export interface AppConfig {
   requests: {
     /** Rows per page of the request list. The server caps it at 100. */
     pageSize: number;
-    /** How often the list refreshes while a revocation waits for the target system. */
-    pendingRefreshMs: number;
+    /** How often the list refreshes while a revocation waits for the target system in (ms) */
+    pendingRefreshRate: number;
+  };
+  revocations: {
+    /** How often the pending-revocations screen refreshes while it is open (in ms).*/
+    refreshRate: number;
   };
   /**
    * Field limits. They must match the server's validation:
@@ -51,5 +55,6 @@ export function endpoints(config: AppConfig) {
     approve: (id: number) => `${api}/access-requests/${id}/approve`,
     reject: (id: number) => `${api}/access-requests/${id}/reject`,
     revoke: (id: number) => `${api}/access-requests/${id}/revoke`,
+    pendingRevocations: `${api}/reconciliation/pending`,
   };
 }

@@ -64,7 +64,7 @@ export class RequestsPage {
       if (!this.hasPendingRevocation() || this.requests.isLoading()) {
         return;
       }
-      const timer = setTimeout(() => this.requests.reload(), this.config.pendingRefreshMs);
+      const timer = setTimeout(() => this.requests.reload(), this.config.pendingRefreshRate);
       onCleanup(() => clearTimeout(timer));
     });
   }

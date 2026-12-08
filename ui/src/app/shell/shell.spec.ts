@@ -36,10 +36,17 @@ describe('Shell', () => {
     expect(el.querySelector('.roles')!.textContent).toBe('REQUESTER');
   });
 
-  it('approvers and auditors see all requests', async () => {
-    expect(navLabels(await render({ username: 'bob', roles: [Role.Approver, Role.Requester] }))).toEqual(['All requests']);
+  it('approvers and auditors see all requests; only approvers get the approval queue', async () => {
+    expect(navLabels(await render({ username: 'bob', roles: [Role.Approver, Role.Requester] }))).toEqual([
+      'All requests',
+      'Approval queue',
+      'Revocations',
+    ]);
     TestBed.resetTestingModule();
-    expect(navLabels(await render({ username: 'carol', roles: [Role.Auditor] }))).toEqual(['All requests']);
+    expect(navLabels(await render({ username: 'carol', roles: [Role.Auditor] }))).toEqual([
+      'All requests',
+      'Revocations',
+    ]);
   });
 
   it('sign out forgets the user and goes to /login', async () => {

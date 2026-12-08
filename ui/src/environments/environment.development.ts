@@ -10,7 +10,10 @@ export const environment: AppConfig = {
   },
   requests: {
     pageSize: 20,
-    pendingRefreshMs: 5000,
+    pendingRefreshRate: 5000,
+  },
+  revocations: {
+    refreshRate: 5000,
   },
   limits: {
     roleMax: 100,
