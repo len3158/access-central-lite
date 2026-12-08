@@ -27,6 +27,9 @@ export class Shell {
     if (this.auth.hasRole(Role.Approver)) {
       items.push({ path: '/approvals', label: 'Approval queue' });
     }
+    if (this.auth.hasRole(Role.Approver) || this.auth.hasRole(Role.Auditor)) {
+      items.push({ path: '/revocations', label: 'Revocations' });
+    }
     return items;
   });
 
