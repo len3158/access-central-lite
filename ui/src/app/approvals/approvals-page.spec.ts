@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
 import { AccessRequest, RequestPage, RequestStatus } from '../requests/requests.api';
 import { accessRequest, me, problem, problemStatus, requestPage } from '../../testing/fixtures';
+import { allByTestId, textAt } from '../../testing/dom';
 import { ApprovalsPage } from './approvals-page';
 
 /** The pending fixture, filed by someone three hours ago (the Waiting column is relative to now). */
@@ -49,30 +50,30 @@ describe('ApprovalsPage', () => {
     await fixture.whenStable();
   }
 
-  const rowText = (i: number) =>
-    el.querySelectorAll('tbody tr')[i].textContent!.replace(/\s+/g, ' ').trim();
+  const rows = () => allByTestId(el, 'request');
+  const field = (i: number, testId: string) => textAt(rows()[i], testId);
 
   it('asks the server for pending requests only and lists them', async () => {
     await answer(page([pending(14, 'alice'), pending(15, 'bob')]));
 
-    expect(el.querySelectorAll('tbody tr').length).toBe(2);
-    expect(rowText(0)).toContain('alice');
-    expect(rowText(0)).toContain('trade-reporting · READ_ONLY');
-    expect(rowText(0)).toContain(accessRequest('pending').justification);
-    expect(rowText(0)).toContain('3 hours');
-    expect(el.querySelector('.card-head .muted')!.textContent).toContain('2 pending');
+    expect(rows().length).toBe(2);
+    expect(field(0, 'requester')).toBe('alice');
+    expect(field(0, 'access')).toBe('trade-reporting · READ_ONLY');
+    expect(field(0, 'justification')).toBe(accessRequest('pending').justification);
+    expect(field(0, 'waiting')).toContain('3 hours');
+    expect(textAt(el, 'count')).toContain('2 pending');
   });
 
   it("marks the approver's own request instead of hiding it", async () => {
     await answer(page([pending(14, 'alice'), pending(15, 'bob')]));
 
-    expect(rowText(0)).not.toContain('You');
-    expect(rowText(1)).toContain('bob You');
+    expect(field(0, 'requester')).toBe('alice');
+    expect(field(1, 'requester')).toBe('bob You');
   });
 
   it('says so when nothing is waiting', async () => {
     await answer(page([]));
-    expect(el.textContent).toContain('Nothing is waiting for a decision.');
+    expect(textAt(el, 'empty')).toBe('Nothing is waiting for a decision.');
   });
 
   it('pages through a long queue', async () => {
@@ -82,7 +83,7 @@ describe('ApprovalsPage', () => {
 
   describe('approve', () => {
     const approveButton = (row: number) =>
-      el.querySelectorAll('tbody tr')[row].querySelector<HTMLButtonElement>('.approve')!;
+      rows()[row].querySelector<HTMLButtonElement>('.approve')!;
 
     async function clickApprove(row: number) {
       approveButton(row).click();
@@ -111,7 +112,7 @@ describe('ApprovalsPage', () => {
       expect(el.querySelector('.notice.success')!.textContent).toContain(
         'Approved #14: alice now has READ_ONLY on trade-reporting.',
       );
-      expect(el.textContent).toContain('Nothing is waiting for a decision.');
+      expect(textAt(el, 'empty')).toBe('Nothing is waiting for a decision.');
     });
 
     it('says when another approver got there first (a duplicate approval is a 200, not an error)', async () => {
@@ -150,7 +151,7 @@ describe('ApprovalsPage', () => {
   });
 
   describe('reject', () => {
-    const row = (i: number) => el.querySelectorAll('tbody tr')[i] as HTMLElement;
+    const row = (i: number) => rows()[i];
     const button = (i: number, text: string) =>
       [...row(i).querySelectorAll<HTMLButtonElement>('button')].find(
         (b) => b.textContent!.trim() === text,
