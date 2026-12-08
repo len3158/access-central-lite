@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { APP_CONFIG } from '../app-config';
 import { AuthService } from '../auth/auth.service';
+import { environment } from '../../environments/environment.development';
 import { Role } from '../auth/role';
 import { Login } from './login';
 
@@ -27,6 +29,16 @@ describe('Login', () => {
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
   }
+
+  it('shows no demo shortcuts and fills in nothing when the config has no demo', async () => {
+    TestBed.overrideProvider(APP_CONFIG, { useValue: { ...environment, demo: null } });
+    const { el } = await render();
+
+    expect(el.querySelector('.demo')).toBeNull();
+    expect(el.querySelector<HTMLInputElement>('input[name=username]')!.value).toBe('');
+    expect(el.querySelector<HTMLInputElement>('input[name=password]')!.value).toBe('');
+    expect(el.textContent).not.toContain('share the password');
+  });
 
   it('picking a demo user fills in the username', async () => {
     const { fixture, el } = await render();
