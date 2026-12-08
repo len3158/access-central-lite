@@ -1,0 +1,87 @@
+<main class="screen">
+  <div class="title-row">
+    <div>
+      <h1>Pending revocations</h1>
+      <p class="lead">Access the target system hasn't confirmed as removed yet.</p>
+    </div>
+    <span class="muted live">
+      <span class="dot" aria-hidden="true"></span>
+      Refreshing every {{ refreshSeconds }} s
+    </span>
+  </div>
+
+  @if (pending.hasValue()) {
+    <div class="tiles">
+      <div class="tile">
+        <div class="tile-label">Pending</div>
+        <div class="tile-value">{{ count() }}</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Retrying automatically</div>
+        <div class="tile-value">{{ retrying() }}</div>
+      </div>
+      <div class="tile" [class.alarm]="escalated() > 0">
+        <div class="tile-label">Escalated: a person must act</div>
+        <div class="tile-value">{{ escalated() }}</div>
+      </div>
+    </div>
+  }
+
+  <section class="card" aria-labelledby="pending-title">
+    <div class="card-head">
+      <h2 id="pending-title">Waiting for the target system</h2>
+    </div>
+
+    @if (pending.error()) {
+      <div class="state error" role="alert">
+        <p>Couldn't load the pending revocations.</p>
+        <button type="button" class="secondary" (click)="pending.reload()">Try again</button>
+      </div>
+    } @else if (pending.isLoading() && !pending.hasValue()) {
+      <p class="state muted" aria-live="polite">Loading…</p>
+    } @else if (rows().length === 0) {
+      <p class="state muted">Nothing pending: every revocation has been confirmed.</p>
+    } @else {
+      <div class="scroll">
+        <table class="data-table wide">
+          <thead>
+            <tr>
+              <th scope="col">Request</th>
+              <th scope="col">User</th>
+              <th scope="col">System · role</th>
+              <th scope="col">Revoke asked</th>
+              <th scope="col">Attempts</th>
+              <th scope="col">Next attempt</th>
+              <th scope="col">Last error</th>
+              <th scope="col">State</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.entitlementId) {
+              <tr>
+                <td class="muted nowrap">#{{ r.requestId }} <span class="note-inline">(ent. {{ r.entitlementId }})</span></td>
+                <td class="strong">{{ r.userId }}</td>
+                <td class="nowrap"><span class="strong">{{ r.targetSystem }}</span> · {{ r.role }}</td>
+                <td class="muted nowrap">{{ r.revokeRequestedAt | date: 'MMM d, HH:mm:ss' }}</td>
+                <td>{{ r.attempts }}</td>
+                <td class="muted nowrap">{{ r.nextAttemptAt ? (r.nextAttemptAt | date: 'HH:mm:ss') : '—' }}</td>
+                <td><code class="error-text">{{ r.lastError ?? '—' }}</code></td>
+                <td class="nowrap">
+                  <span class="badge" [class]="r.css">{{ r.label }}</span>
+                  @if (r.escalatedAt) {
+                    <div class="note">since {{ r.escalatedAt | date: 'HH:mm' }}</div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <p class="muted footnote">
+    A failed call is retried automatically with a growing wait. When the retries are used up, or a revocation stays
+    unconfirmed too long, the reconciliation job escalates it for a person to follow up on the target system.
+  </p>
+</main>

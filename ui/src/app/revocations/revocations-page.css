@@ -1,0 +1,97 @@
+/* Shared screen, card, table and button styles are in src/styles.css. */
+
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.tile {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tile-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.tile-value {
+  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.tile.alarm {
+  border-color: #fecaca;
+}
+
+.tile.alarm .tile-label,
+.tile.alarm .tile-value {
+  color: #991b1b;
+}
+
+.wide {
+  min-width: 980px;
+}
+
+.note-inline {
+  font-size: 12px;
+}
+
+.error-text {
+  font-size: 13px;
+  color: #334155;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.retrying {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.badge.awaiting_escalation {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge.escalated {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.footnote {
+  margin: 0;
+  line-height: 1.5;
+}
